@@ -71,7 +71,8 @@ import {
   restoreDeletedItem,
 } from "@/lib/admin/actions/visual-editor";
 import { togglePageEnabled, togglePageInNav } from "@/lib/admin/actions/pages";
-import type { TenantContext, HomepageSectionConfig, SchoolSettings, AboutSection, AcademicData, SchoolPageConfig } from "@/lib/tenant";
+import type { TenantContext, HomepageSectionConfig, SchoolPageConfig } from "@/lib/tenant";
+import type { SchoolSettings, AboutSection, AcademicData } from "@/lib/content";
 
 export type VisualPageId =
   | "home"
@@ -111,7 +112,7 @@ interface VisualEditorProps {
   initialFacilities?: Array<{ id?: string; title: string; description: string; mainImage?: string; image?: string | null }>;
   initialTeachers?: Array<{ id?: string; name: string; role?: string; department?: string; education?: string; bio?: string }>;
   initialGalleryImages?: Array<{ id?: string; src?: string | null; caption?: string; category?: string }>;
-  initialAboutSections?: AboutSection[];
+  initialAboutSections?: Record<string, AboutSection> | AboutSection[];
   initialAcademicData?: AcademicData;
   initialSettings?: SchoolSettings;
 }
@@ -128,7 +129,7 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
   initialFacilities = [],
   initialTeachers = [],
   initialGalleryImages = [],
-  initialAboutSections = [],
+  initialAboutSections,
   initialAcademicData,
   initialSettings,
 }) => {
@@ -479,9 +480,9 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
     type: "text" | "stat" | "image" | "teacher" | "gallery" | "announcement" | "event" | "facility" | "school_info" | "page_hero" | "value_card" | "division_card" | "step_card",
     target: string,
     label: string,
-    val1: string,
-    val2 = "",
-    val3 = ""
+    val1: string = "",
+    val2: string = "",
+    val3: string = ""
   ) => {
     if (!isEditMode) return;
     setActiveModal({ type, target, label, val1, val2, val3 });
@@ -566,12 +567,12 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
       // 4. Hero Banner Slide
       if (activeModal.target === "hero_image") {
         setHeroSlide((prev) => ({ ...prev, imageUrl: inputVal1 }));
-        await saveInlineHero({ id: heroSlide.id, title: heroSlide.title, image_url: inputVal1 });
+        await saveInlineHero({ id: heroSlide.id, title: heroSlide.title || "", image_url: inputVal1 });
         flashSaved("Hero photo updated!");
       }
       if (activeModal.target === "hero_btn") {
         setHeroSlide((prev) => ({ ...prev, ctaLabel: inputVal1, ctaUrl: inputVal2 }));
-        await saveInlineHero({ id: heroSlide.id, title: heroSlide.title, cta_label: inputVal1, cta_url: inputVal2 });
+        await saveInlineHero({ id: heroSlide.id, title: heroSlide.title || "", cta_label: inputVal1, cta_url: inputVal2 });
         flashSaved("Hero button updated!");
       }
 
@@ -1126,7 +1127,7 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
 
             <div className="max-w-4xl mx-auto text-center relative z-10 space-y-6">
               <div
-                onClick={() => openEditor("page_hero", "home_hero", "Edit Main Headline & Subtitle", heroSlide.title, heroSlide.subtitle)}
+                onClick={() => openEditor("page_hero", "home_hero", "Edit Main Headline & Subtitle", heroSlide.title || "", heroSlide.subtitle || "")}
                 className={`p-2 rounded-2xl transition-all cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80 hover:bg-white/5 relative group/item" : ""}`}
               >
                 {isEditMode && (
