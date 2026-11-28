@@ -21,14 +21,16 @@ export const metadata: Metadata = {
   title: "Live Visual Website Editor",
 };
 
-export default async function VisualEditorPage() {
+export default async function VisualEditorPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ schoolId?: string }>;
+}) {
   const session = await requireAdmin();
+  const sp = searchParams ? await searchParams : {};
+  const targetSchoolId = sp.schoolId || session.schoolId || undefined;
 
-  if (session.isPlatformAdmin) {
-    redirect("/platform-admin");
-  }
-
-  const tenant = await resolveTenant(session.schoolId ? { id: session.schoolId } : undefined);
+  const tenant = await resolveTenant(targetSchoolId ? { id: targetSchoolId } : undefined);
 
   const [
     sections,

@@ -45,8 +45,11 @@ import {
   FolderOpen,
   RotateCcw,
   Loader2,
+  ExternalLink,
+  RefreshCw,
 } from "lucide-react";
 import {
+  publishVisualEditor,
   saveInlineStat,
   deleteInlineStat,
   saveInlineHero,
@@ -87,7 +90,7 @@ export type VisualPageId =
 
 interface DeletedItemTracker {
   id: string;
-  type: "page" | "section" | "stat" | "announcement" | "teacher" | "facility" | "gallery" | "value";
+  type: "page" | "section" | "stat" | "announcement" | "teacher" | "facility" | "gallery" | "value" | "achievement" | "event";
   title: string;
   subtitle?: string;
   data?: any;
@@ -145,6 +148,10 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
   // Restore Elements Drawer / Modal
   const [isRestoreOpen, setIsRestoreOpen] = useState(false);
   const [deletedTrash, setDeletedTrash] = useState<DeletedItemTracker[]>([]);
+
+  // Publish Status
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [publishSuccess, setPublishSuccess] = useState(false);
 
   // Photo Upload State
   const [isUploading, setIsUploading] = useState(false);
@@ -420,6 +427,45 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
         ]
   );
 
+  // Achievements State
+  const [achievements, setAchievements] = useState(
+    initialAchievements.length > 0
+      ? initialAchievements.map((a, idx) => ({
+          id: a.id || `ach-${idx}`,
+          title: a.title,
+          category: a.category || "Academic Excellence",
+          description: a.description,
+        }))
+      : [
+          {
+            id: "ach-1",
+            title: "National Science Olympiad — Gold Medal",
+            category: "Academic Excellence",
+            description: "Grade 11 students secured first place in chemistry and physics at the 2026 National Science Olympiad.",
+          },
+          {
+            id: "ach-2",
+            title: "IB Diploma — 98% Pass Rate",
+            category: "College Placement",
+            description: "Our graduating class achieved a 98% pass rate in the International Baccalaureate Diploma Programme.",
+          },
+          {
+            id: "ach-3",
+            title: "State Swimming Championship — 5 Gold Medals",
+            category: "Athletics",
+            description: "Our varsity swim team won five individual gold medals and team silver at the State Interschool Championships.",
+          },
+        ]
+  );
+
+  // Admissions CTA Banner Content
+  const [admissionsCta, setAdmissionsCta] = useState({
+    title: "Join Our Vibrant Learning Community",
+    subtitle: "Applications for the upcoming 2026–27 academic year are now open across all grade divisions.",
+    ctaLabel: "Apply for Admission",
+    ctaUrl: "/admissions",
+  });
+
   // Facilities
   const [facilities, setFacilities] = useState(
     initialFacilities.length > 0
@@ -459,7 +505,7 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
 
   // Modal State
   const [activeModal, setActiveModal] = useState<{
-    type: "text" | "stat" | "image" | "teacher" | "gallery" | "announcement" | "event" | "facility" | "school_info" | "page_hero" | "value_card" | "division_card" | "step_card";
+    type: "text" | "stat" | "image" | "teacher" | "gallery" | "announcement" | "event" | "facility" | "school_info" | "page_hero" | "value_card" | "division_card" | "step_card" | "achievement" | "admissions_cta";
     target: string;
     label: string;
     val1: string;
@@ -477,7 +523,7 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
   };
 
   const openEditor = (
-    type: "text" | "stat" | "image" | "teacher" | "gallery" | "announcement" | "event" | "facility" | "school_info" | "page_hero" | "value_card" | "division_card" | "step_card",
+    type: "text" | "stat" | "image" | "teacher" | "gallery" | "announcement" | "event" | "facility" | "school_info" | "page_hero" | "value_card" | "division_card" | "step_card" | "achievement" | "admissions_cta",
     target: string,
     label: string,
     val1: string = "",
@@ -490,6 +536,27 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
     setInputVal2(val2);
     setInputVal3(val3);
     setUploadSuccess(false);
+  };
+
+  // Publish all visual changes live to public website
+  const handlePublish = () => {
+    setIsPublishing(true);
+    startTransition(async () => {
+      try {
+        const res = await publishVisualEditor(tenant.id);
+        if (res.ok) {
+          setPublishSuccess(true);
+          flashSaved("✓ All changes published live! Visible to all public visitors now.");
+          setTimeout(() => setPublishSuccess(false), 5000);
+        } else {
+          alert(res.error || "Failed to publish changes.");
+        }
+      } catch (err: any) {
+        alert(err.message || "Failed to publish changes.");
+      } finally {
+        setIsPublishing(false);
+      }
+    });
   };
 
   // Handle Photo File Upload
@@ -709,6 +776,51 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
         flashSaved("Admission step updated!");
       }
 
+      // 13. Achievements
+      if (activeModal.type === "achievement") {
+        const id = activeModal.target;
+        if (id === "new") {
+          const res = await saveInlineAchievement({ title: inputVal1, category: inputVal2 || "Academic", description: inputVal3 });
+          setAchievements((prev) => [
+            { id: res.data?.id || `ach-${Date.now()}`, title: inputVal1, category: inputVal2 || "Academic", description: inputVal3 },
+            ...prev,
+          ]);
+          flashSaved("Achievement added to website!");
+        } else {
+          await saveInlineAchievement({ id, title: inputVal1, category: inputVal2, description: inputVal3 });
+          setAchievements((prev) => prev.map((a) => (a.id === id ? { ...a, title: inputVal1, category: inputVal2, description: inputVal3 } : a)));
+          flashSaved("Achievement updated!");
+        }
+      }
+
+      // 14. Events
+      if (activeModal.type === "event") {
+        const id = activeModal.target;
+        if (id === "new") {
+          const res = await saveInlineEvent({ title: inputVal1, time: inputVal2, venue: inputVal3 });
+          setEvents((prev) => [
+            { id: res.data?.id || `ev-${Date.now()}`, title: inputVal1, time: inputVal2 || "09:00 AM – 12:00 PM", venue: inputVal3 || "Main Auditorium", day: "15", month: "SEP" },
+            ...prev,
+          ]);
+          flashSaved("Event added to calendar!");
+        } else {
+          await saveInlineEvent({ id, title: inputVal1, time: inputVal2, venue: inputVal3 });
+          setEvents((prev) => prev.map((e) => (e.id === id ? { ...e, title: inputVal1, time: inputVal2, venue: inputVal3 } : e)));
+          flashSaved("Event updated!");
+        }
+      }
+
+      // 15. Admissions CTA Banner
+      if (activeModal.type === "admissions_cta") {
+        setAdmissionsCta({
+          title: inputVal1,
+          subtitle: inputVal2,
+          ctaLabel: inputVal3 || "Apply for Admission",
+          ctaUrl: "/admissions",
+        });
+        flashSaved("Admissions banner updated!");
+      }
+
       setActiveModal(null);
     });
   };
@@ -745,7 +857,11 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
   };
 
   // Delete Handlers with Undo/Restore Tracking
-  const handleDeleteItem = (type: "stat" | "teacher" | "facility" | "gallery" | "announcement" | "value" | "division", id: string, e: React.MouseEvent) => {
+  const handleDeleteItem = (
+    type: "stat" | "teacher" | "facility" | "gallery" | "announcement" | "value" | "division" | "achievement" | "event",
+    id: string,
+    e: React.MouseEvent
+  ) => {
     e.stopPropagation();
     if (!confirm("Are you sure you want to remove this item? (You can restore it anytime from the top dock)")) return;
 
@@ -815,6 +931,28 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
           ]);
         }
         flashSaved("Core value removed!");
+      } else if (type === "achievement") {
+        const found = achievements.find((a) => a.id === id);
+        await deleteInlineAchievement(id);
+        setAchievements((prev) => prev.filter((a) => a.id !== id));
+        if (found) {
+          setDeletedTrash((prev) => [
+            ...prev,
+            { id, type: "achievement", title: found.title, subtitle: found.category, data: found },
+          ]);
+        }
+        flashSaved("Achievement removed (Available in Restore Drawer)!");
+      } else if (type === "event") {
+        const found = events.find((e) => e.id === id);
+        await deleteInlineEvent(id);
+        setEvents((prev) => prev.filter((e) => e.id !== id));
+        if (found) {
+          setDeletedTrash((prev) => [
+            ...prev,
+            { id, type: "event", title: found.title, subtitle: found.venue, data: found },
+          ]);
+        }
+        flashSaved("Event removed (Available in Restore Drawer)!");
       }
     });
   };
@@ -850,6 +988,14 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
       } else if (item.type === "value" && item.data) {
         setCoreValues((prev) => [...prev, item.data]);
         flashSaved(`Restored core value '${item.title}'!`);
+      } else if (item.type === "achievement" && item.data) {
+        await saveInlineAchievement({ title: item.data.title, category: item.data.category, description: item.data.description });
+        setAchievements((prev) => [...prev, item.data]);
+        flashSaved(`Restored achievement '${item.title}'!`);
+      } else if (item.type === "event" && item.data) {
+        await saveInlineEvent({ title: item.data.title, time: item.data.time, venue: item.data.venue });
+        setEvents((prev) => [...prev, item.data]);
+        flashSaved(`Restored event '${item.title}'!`);
       }
 
       setDeletedTrash((prev) => prev.filter((i) => i.id !== item.id));
@@ -900,6 +1046,10 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 uppercase tracking-widest shadow-sm">
                   Live Visual Editor
                 </span>
+                <span className="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">
+                  <Globe className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Public Site: {tenant.slug ? `/s/${tenant.slug}` : "/"}</span>
+                </span>
               </div>
               <p className="text-[11px] text-amber-300/80">
                 Viewing: <span className="font-bold text-white uppercase">{activePage}</span> page • Click any element to edit
@@ -932,7 +1082,50 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
           )}
 
           {/* Right: Actions */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            {/* Save & Publish Changes Button */}
+            <button
+              type="button"
+              onClick={handlePublish}
+              disabled={isPublishing}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold shadow-lg transition-all ${
+                publishSuccess
+                  ? "bg-emerald-500 text-slate-950 ring-2 ring-emerald-400"
+                  : "bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-emerald-900/40"
+              } disabled:opacity-50`}
+              title="Publish all changes live to the public website immediately"
+            >
+              {isPublishing ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Publishing...</span>
+                </>
+              ) : publishSuccess ? (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Published Live!</span>
+                </>
+              ) : (
+                <>
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Save & Publish</span>
+                </>
+              )}
+            </button>
+
+            {/* View Live Public Website Link */}
+            <a
+              href={tenant.slug ? `/s/${tenant.slug}` : "/"}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors shadow-sm"
+              title={`Open live public website for ${tenant.name} in a new tab`}
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">View Live Site</span>
+              <ExternalLink className="w-3 h-3 opacity-80" />
+            </a>
+
             {/* Restore Elements Button */}
             <button
               type="button"
@@ -941,7 +1134,7 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
               title="View and restore deleted or hidden elements"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Restore Elements</span>
+              <span className="hidden md:inline">Restore</span>
               {totalHiddenCount > 0 && (
                 <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black">
                   {totalHiddenCount}
@@ -954,22 +1147,22 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
               <button
                 type="button"
                 onClick={() => setIsEditMode(true)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
                   isEditMode ? "bg-amber-500 text-slate-950 shadow-md" : "text-slate-400 hover:text-white"
                 }`}
               >
                 <Edit3 className="w-3.5 h-3.5" />
-                <span>Edit Mode</span>
+                <span className="hidden sm:inline">Edit</span>
               </button>
               <button
                 type="button"
                 onClick={() => setIsEditMode(false)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
                   !isEditMode ? "bg-white text-slate-950 shadow-md" : "text-slate-400 hover:text-white"
                 }`}
               >
                 <Eye className="w-3.5 h-3.5" />
-                <span>Preview Mode</span>
+                <span className="hidden sm:inline">Preview</span>
               </button>
             </div>
 
@@ -986,7 +1179,7 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
                   else if (activePage === "gallery") openEditor("gallery", "new", "Add Photo to Gallery", "Campus Science Fair", "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=800&auto=format&fit=crop&q=80", "STEM");
                   else if (activePage === "news") openEditor("announcement", "new", "Publish Announcement", "Campus Event", "Academic", "Announcement summary");
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 text-xs font-bold transition-colors"
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 text-xs font-bold transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>+ Add Item</span>
@@ -996,10 +1189,10 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
             {/* Exit to Classic Admin */}
             <Link
               href="/admin"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors border border-slate-700"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors border border-slate-700"
             >
               <LayoutDashboard className="w-3.5 h-3.5" />
-              <span>Classic Admin</span>
+              <span className="hidden sm:inline">Classic Admin</span>
             </Link>
           </div>
         </div>
@@ -1249,6 +1442,416 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
                   <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">{welcomeContent.authorName}</h4>
                   <p className="text-xs text-slate-500 dark:text-slate-400">{welcomeContent.authorTitle}</p>
                 </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Academic Approach / Core Pillars */}
+          <section className="py-20 px-6 bg-slate-100/60 dark:bg-slate-900/40 border-y border-slate-200 dark:border-slate-800">
+            <div className="max-w-7xl mx-auto space-y-12">
+              <div className="text-center max-w-3xl mx-auto">
+                <span className="text-xs uppercase tracking-widest font-extrabold text-amber-600 dark:text-amber-400 block mb-2">
+                  Curriculum & Educational Framework
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white">
+                  Foundations for Lifelong Excellence
+                </h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-3 leading-relaxed">
+                  Our holistic learning ecosystem integrates academic rigor, scientific inquiry, creative expression, and character formation.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {academicDivisions.slice(0, 3).map((d) => (
+                  <div
+                    key={d.id}
+                    onClick={() => openEditor("division_card", d.id, "Edit Programme Division", d.division, d.grades, d.description)}
+                    className={`p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm relative group/div transition-all cursor-pointer ${
+                      isEditMode ? "hover:ring-2 hover:ring-amber-500 hover:shadow-xl" : ""
+                    }`}
+                  >
+                    <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mb-6">
+                      <BookOpen className="w-6 h-6" />
+                    </div>
+                    <span className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider block mb-1">
+                      {d.grades} • {d.ageRange}
+                    </span>
+                    <h3 className="font-black text-xl text-slate-900 dark:text-white mb-2">{d.division}</h3>
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3">{d.focus}</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{d.description}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="text-center pt-4">
+                <button
+                  type="button"
+                  onClick={() => setActivePage("academics")}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-bold text-xs hover:opacity-90 transition-opacity"
+                >
+                  <span>Explore All Academic Programmes</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* Featured Announcements / Notice Board */}
+          <section className="py-20 px-6 max-w-7xl mx-auto">
+            <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-12 gap-4">
+              <div>
+                <span className="text-xs uppercase tracking-widest font-extrabold text-amber-600 dark:text-amber-400 block mb-2">
+                  Campus Bulletins
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white">
+                  Notice Board & Announcements
+                </h2>
+              </div>
+              <div className="flex items-center gap-3">
+                {isEditMode && (
+                  <button
+                    type="button"
+                    onClick={() => openEditor("announcement", "new", "Publish Announcement", "Important Notice", "Academic", "Announcement summary...")}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-md transition-colors"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>+ Add Announcement</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setActivePage("news")}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline"
+                >
+                  <span>View All Bulletins</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {announcements.slice(0, 3).map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => openEditor("announcement", item.id, "Edit Announcement", item.title, item.category || "Academic", item.summary)}
+                  className={`rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden relative group/ann cursor-pointer transition-all ${
+                    isEditMode ? "hover:ring-2 hover:ring-amber-500 hover:shadow-xl" : ""
+                  }`}
+                >
+                  {isEditMode && (
+                    <div className="absolute top-3 right-3 z-20 opacity-0 group-hover/ann:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteItem("announcement", item.id, e)}
+                        className="p-1.5 rounded-lg bg-rose-500 text-white hover:bg-rose-600 shadow"
+                        title="Delete announcement (can be restored anytime)"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                  {item.image && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={item.image} alt={item.title} className="w-full h-44 object-cover" />
+                  )}
+                  <div className="p-6 space-y-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                        {item.category || "Notice"}
+                      </span>
+                      <span className="text-slate-400 font-mono text-[11px]">{item.date}</span>
+                    </div>
+                    <h3 className="font-extrabold text-base text-slate-900 dark:text-white line-clamp-2 leading-snug">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                      {item.summary}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Upcoming Events Calendar */}
+          <section className="py-20 px-6 bg-slate-100/60 dark:bg-slate-900/40 border-y border-slate-200 dark:border-slate-800">
+            <div className="max-w-7xl mx-auto space-y-12">
+              <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+                <div>
+                  <span className="text-xs uppercase tracking-widest font-extrabold text-amber-600 dark:text-amber-400 block mb-2">
+                    Campus Schedule
+                  </span>
+                  <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white">
+                    Upcoming Campus Events
+                  </h2>
+                </div>
+                {isEditMode && (
+                  <button
+                    type="button"
+                    onClick={() => openEditor("event", "new", "Add New Event", "Parent-Teacher Assembly", "09:00 AM – 12:00 PM", "Auditorium")}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-md transition-colors"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>+ Add Event</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {events.slice(0, 3).map((e) => (
+                  <div
+                    key={e.id}
+                    onClick={() => openEditor("event", e.id, "Edit Event", e.title, e.time, e.venue)}
+                    className={`p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm relative group/ev transition-all cursor-pointer flex gap-5 items-start ${
+                      isEditMode ? "hover:ring-2 hover:ring-amber-500 hover:shadow-xl" : ""
+                    }`}
+                  >
+                    {isEditMode && (
+                      <div className="absolute top-3 right-3 opacity-0 group-hover/ev:opacity-100 transition-opacity">
+                        <button
+                          type="button"
+                          onClick={(ev) => handleDeleteItem("event", e.id, ev)}
+                          className="p-1.5 rounded-lg bg-rose-500 text-white hover:bg-rose-600 shadow"
+                          title="Delete event"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                    <div className="w-14 h-16 rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20 flex flex-col items-center justify-center shrink-0">
+                      <span className="text-xl font-black leading-none">{e.day}</span>
+                      <span className="text-[10px] font-extrabold uppercase tracking-widest mt-0.5">{e.month}</span>
+                    </div>
+                    <div className="space-y-1.5 pr-4">
+                      <h3 className="font-extrabold text-base text-slate-900 dark:text-white leading-snug">{e.title}</h3>
+                      <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                        <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                        <span>{e.time}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                        <MapPin className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                        <span>{e.venue}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Celebrating Student Success / Achievements */}
+          <section className="py-20 px-6 max-w-7xl mx-auto">
+            <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-12 gap-4">
+              <div>
+                <span className="text-xs uppercase tracking-widest font-extrabold text-amber-600 dark:text-amber-400 block mb-2">
+                  Student Excellence
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white">
+                  Proud Moments & Achievements
+                </h2>
+              </div>
+              {isEditMode && (
+                <button
+                  type="button"
+                  onClick={() => openEditor("achievement", "new", "Add Achievement", "State Debate Championship — 1st Place", "Debate & Arts", "Our debate team won 1st prize...")}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-md transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>+ Add Achievement</span>
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {achievements.slice(0, 3).map((a) => (
+                <div
+                  key={a.id}
+                  onClick={() => openEditor("achievement", a.id, "Edit Achievement", a.title, a.category, a.description)}
+                  className={`p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm relative group/ach transition-all cursor-pointer ${
+                    isEditMode ? "hover:ring-2 hover:ring-amber-500 hover:shadow-xl" : ""
+                  }`}
+                >
+                  {isEditMode && (
+                    <div className="absolute top-3 right-3 opacity-0 group-hover/ach:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteItem("achievement", a.id, e)}
+                        className="p-1.5 rounded-lg bg-rose-500 text-white hover:bg-rose-600 shadow"
+                        title="Delete achievement"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                  <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mb-6">
+                    <Trophy className="w-6 h-6" />
+                  </div>
+                  <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-widest block mb-1">
+                    {a.category}
+                  </span>
+                  <h3 className="font-extrabold text-lg text-slate-900 dark:text-white mb-2 leading-snug">{a.title}</h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{a.description}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Facilities Preview */}
+          <section className="py-20 px-6 bg-slate-100/60 dark:bg-slate-900/40 border-y border-slate-200 dark:border-slate-800">
+            <div className="max-w-7xl mx-auto space-y-12">
+              <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+                <div>
+                  <span className="text-xs uppercase tracking-widest font-extrabold text-amber-600 dark:text-amber-400 block mb-2">
+                    Campus Infrastructure
+                  </span>
+                  <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white">
+                    State-of-the-Art Facilities
+                  </h2>
+                </div>
+                <div className="flex items-center gap-3">
+                  {isEditMode && (
+                    <button
+                      type="button"
+                      onClick={() => openEditor("facility", "new", "Add Facility", "Modern Science Complex", "Cutting edge laboratories...", "https://images.unsplash.com/photo-1562774053-701939374585?w=800&auto=format&fit=crop&q=80")}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-md transition-colors"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>+ Add Facility</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActivePage("facilities")}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline"
+                  >
+                    <span>Explore All Facilities</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {facilities.slice(0, 4).map((fac) => (
+                  <div
+                    key={fac.id}
+                    onClick={() => openEditor("facility", fac.id, "Edit Campus Facility", fac.title, fac.description, fac.image)}
+                    className={`rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden cursor-pointer relative group/fac transition-all ${
+                      isEditMode ? "hover:ring-2 hover:ring-amber-500 hover:shadow-xl" : ""
+                    }`}
+                  >
+                    {isEditMode && (
+                      <div className="absolute top-2 right-2 opacity-0 group-hover/fac:opacity-100 transition-opacity z-10">
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteItem("facility", fac.id, e)}
+                          className="p-1 rounded bg-rose-500 text-white hover:bg-rose-600 text-xs shadow"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={fac.image} alt={fac.title} className="w-full h-44 object-cover" />
+                    <div className="p-5">
+                      <h4 className="font-extrabold text-sm text-slate-900 dark:text-white mb-1.5">{fac.title}</h4>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                        {fac.description}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Photo Gallery Snapshot */}
+          <section className="py-20 px-6 max-w-7xl mx-auto">
+            <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-12 gap-4">
+              <div>
+                <span className="text-xs uppercase tracking-widest font-extrabold text-amber-600 dark:text-amber-400 block mb-2">
+                  Campus Life in Pictures
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white">
+                  Moments That Define Our Community
+                </h2>
+              </div>
+              <div className="flex items-center gap-3">
+                {isEditMode && (
+                  <button
+                    type="button"
+                    onClick={() => openEditor("gallery", "new", "Add Photo", "Robotics Club Tournament", "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=800&auto=format&fit=crop&q=80", "STEM")}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-md transition-colors"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>+ Add Photo</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setActivePage("gallery")}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline"
+                >
+                  <span>Open Full Gallery</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+              {galleryImages.slice(0, 6).map((img) => (
+                <div
+                  key={img.id}
+                  onClick={() => openEditor("gallery", img.id, "Edit Gallery Photo", img.caption || "Campus Moment", img.src, img.category || "Campus")}
+                  className={`aspect-square rounded-2xl overflow-hidden relative group/gal cursor-pointer shadow-sm border border-slate-200 dark:border-slate-800 ${
+                    isEditMode ? "hover:ring-2 hover:ring-amber-500 hover:shadow-lg" : ""
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={img.src} alt={img.caption} className="w-full h-full object-cover group-hover/gal:scale-105 transition-transform duration-300" />
+                  <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover/gal:opacity-100 transition-opacity flex flex-col justify-end p-2.5 text-white">
+                    <p className="text-[11px] font-bold line-clamp-2">{img.caption}</p>
+                    <span className="text-[9px] text-amber-400 uppercase">{img.category}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Admissions Call to Action Banner */}
+          <section className="py-20 px-6 max-w-7xl mx-auto">
+            <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-10 md:p-16 border border-slate-800 shadow-2xl relative overflow-hidden text-center space-y-6">
+              <div
+                onClick={() => openEditor("admissions_cta", "admissions_banner", "Edit Admissions CTA Banner", admissionsCta.title, admissionsCta.subtitle, admissionsCta.ctaLabel)}
+                className={`p-3 rounded-2xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500 relative" : ""}`}
+              >
+                <span className="text-xs uppercase tracking-widest font-extrabold text-amber-500 block mb-2">
+                  Enrollment 2026–27
+                </span>
+                <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight max-w-3xl mx-auto">
+                  {admissionsCta.title}
+                </h2>
+                <p className="text-slate-300 text-sm md:text-base max-w-2xl mx-auto mt-4 leading-relaxed">
+                  {admissionsCta.subtitle}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setActivePage("admissions")}
+                  className="px-8 py-3.5 rounded-xl font-black text-xs text-slate-950 shadow-xl inline-flex items-center gap-2 hover:opacity-90 transition-opacity"
+                  style={{ backgroundColor: tenant.theme.accentColor || "#d97706" }}
+                >
+                  <span>{admissionsCta.ctaLabel}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActivePage("contact")}
+                  className="px-8 py-3.5 rounded-xl font-bold text-xs text-white border border-slate-700 bg-slate-800/80 hover:bg-slate-800 transition-colors"
+                >
+                  Schedule a Campus Tour
+                </button>
               </div>
             </div>
           </section>
@@ -2051,7 +2654,7 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
                         <label className="block text-xs font-semibold text-slate-300">
                           {activeModal.type === "facility" || activeModal.type === "gallery" ? "Photo URL" : "Content / Information"}
                         </label>
-                        {(activeModal.type === "facility" || activeModal.type === "gallery") && (
+                        {(activeModal.type === "facility" || activeModal.type === "gallery" || activeModal.type === "announcement") && (
                           <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}

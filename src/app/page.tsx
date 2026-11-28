@@ -239,8 +239,8 @@ function achievementIcon(category: string) {
 
 /* ─── page component ────────────────────────────────────── */
 
-export default async function Home() {
-  const tenant = await resolveTenant();
+export default async function Home({ tenantSlug }: { tenantSlug?: string } = {}) {
+  const tenant = await resolveTenant(tenantSlug ? { slug: tenantSlug } : undefined);
   const homepageSections = await getSchoolHomepageSections(tenant.id);
   const isSectionEnabled = (key: string) =>
     homepageSections.find((s) => s.sectionKey === key)?.isEnabled ?? true;

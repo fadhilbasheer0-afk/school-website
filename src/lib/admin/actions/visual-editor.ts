@@ -1,9 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createClient, createServiceRoleClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/supabase/auth";
 import { revalidateContent } from "@/lib/admin/revalidate";
+import { CACHE_TAGS } from "@/lib/cache";
 import { str, num, bool } from "./shared";
 
 export interface ActionResult<T = any> {
@@ -18,6 +19,31 @@ async function getAdminDb() {
   const service = createServiceRoleClient();
   if (service) return service;
   return await createClient();
+}
+
+/**
+ * Publishes all visual editor changes and flushes public cache tags across all pages.
+ */
+export async function publishVisualEditor(schoolId?: string): Promise<ActionResult> {
+  const session = await requireAdmin();
+  const targetSchoolId = schoolId || session.schoolId;
+
+  for (const tag of Object.values(CACHE_TAGS)) {
+    try {
+      updateTag(tag);
+      if (targetSchoolId) {
+        updateTag(`tenant:${targetSchoolId}:${tag}`);
+      }
+    } catch {}
+  }
+
+  try {
+    revalidatePath("/", "layout");
+    revalidatePath("/s/[schoolSlug]", "layout");
+    revalidatePath("/admin/visual-editor", "page");
+  } catch {}
+
+  return { ok: true };
 }
 
 /**
