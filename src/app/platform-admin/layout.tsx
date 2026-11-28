@@ -16,7 +16,7 @@ import { AdminSignOutButton } from "@/components/admin/AdminSignOutButton";
 import { ToastProvider } from "@/components/admin/ui";
 
 export const metadata: Metadata = {
-  title: "Super Admin | EduSaaS Platform",
+  title: "Super Admin | School Platform",
   robots: { index: false, follow: false },
 };
 
@@ -51,7 +51,7 @@ export default async function PlatformAdminLayout({
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-extrabold text-base text-white tracking-tight">
-                  EduSaaS Platform
+                  School Platform
                 </span>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30 uppercase tracking-widest">
                   Super Admin
@@ -64,13 +64,6 @@ export default async function PlatformAdminLayout({
           </div>
 
           <div className="flex items-center gap-4">
-            <Link
-              href="/admin"
-              className="text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors"
-            >
-              <School className="w-3.5 h-3.5" />
-              <span>School Admin Portal</span>
-            </Link>
             <AdminSignOutButton />
           </div>
         </div>
@@ -93,17 +86,6 @@ export default async function PlatformAdminLayout({
               <span>{link.label}</span>
             </Link>
           ))}
-
-          <div className="mt-8 pt-6 border-t border-slate-800 flex flex-col gap-2">
-            <Link
-              href="/"
-              target="_blank"
-              className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span>View Public Platform</span>
-            </Link>
-          </div>
         </nav>
 
         {/* Page Content */}

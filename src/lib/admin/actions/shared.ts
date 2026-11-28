@@ -100,11 +100,15 @@ export async function requireAdminOrNull() {
 }
 
 export async function writeRow(
-  session: { schoolId: string | null },
+  session: { schoolId: string | null; isPlatformAdmin?: boolean },
   table: string,
   input: { id?: string },
   payload: Record<string, unknown>
 ): Promise<ActionResult> {
+  if (table === "schools" && !session.isPlatformAdmin) {
+    return fail("Only platform super admins can modify institution records.");
+  }
+
   const supabase = await createClient();
   const { error } = input.id
     ? await supabase
@@ -115,7 +119,7 @@ export async function writeRow(
         .from(assertTable(table))
         .insert({ ...payload, school_id: session.schoolId });
   if (error) return fail(error.message);
-  revalidateContent(table);
+  revalidateContent(table, session.schoolId);
   return { ok: true };
 }
 
@@ -255,7 +259,7 @@ export async function deleteRow(
     .delete()
     .eq("id", id);
   if (error) return fail(error.message);
-  revalidateContent(table);
+  revalidateContent(table, session.schoolId);
   return { ok: true };
 }
 
@@ -274,7 +278,7 @@ async function setFlag(
     .update({ [field]: value })
     .eq("id", id);
   if (error) return fail(error.message);
-  revalidateContent(table);
+  revalidateContent(table, session.schoolId);
   return { ok: true };
 }
 
@@ -334,6 +338,6 @@ export async function moveRow(
     .eq("id", neighbor.id);
   if (e2) return fail(e2.message);
 
-  revalidateContent(table);
+  revalidateContent(table, session.schoolId);
   return { ok: true };
 }

@@ -1,6 +1,7 @@
 import React from "react";
 import { CreditCard, Check, ShieldCheck, Zap } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { requirePlatformAdmin } from "@/lib/supabase/auth";
 import { updateSubscription } from "@/lib/admin/actions/platform";
 import { MOCK_TENANTS } from "@/lib/tenant";
 
@@ -14,6 +15,7 @@ interface SubItem {
 }
 
 export default async function PlatformSubscriptionsPage() {
+  await requirePlatformAdmin();
   let subscriptions: SubItem[] = [];
 
   if (isSupabaseConfigured) {

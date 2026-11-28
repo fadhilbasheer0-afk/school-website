@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { createClient, createServiceRoleClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { requirePlatformAdmin } from "@/lib/supabase/auth";
 import { MOCK_TENANTS } from "@/lib/tenant";
 
-export interface ActionResult<T = unknown> {
+export interface ActionResult<T = any> {
   ok: boolean;
   error?: string;
   data?: T;
@@ -42,7 +42,7 @@ async function logAudit(
 /**
  * Creates a brand new institution with default theme, pages, sections, and subscription.
  */
-export async function createSchool(formData: FormData): Promise<ActionResult> {
+export async function createSchool(formData: FormData): Promise<ActionResult<{ id: string }>> {
   const session = await requirePlatformAdmin();
 
   const name = String(formData.get("name") ?? "").trim();
@@ -57,6 +57,8 @@ export async function createSchool(formData: FormData): Promise<ActionResult> {
     | "pro"
     | "enterprise";
   const initialAdminEmail = String(formData.get("initialAdminEmail") ?? "").trim();
+  const primaryColor = String(formData.get("primaryColor") ?? "").trim() || "#0f172a";
+  const accentColor = String(formData.get("accentColor") ?? "").trim() || "#d97706";
 
   if (!name || !slug) return fail("Institution name and URL slug are required.");
   if (!/^[a-z0-9-]+$/.test(slug)) {
@@ -65,8 +67,9 @@ export async function createSchool(formData: FormData): Promise<ActionResult> {
 
   if (!isSupabaseConfigured) {
     // Development mock
+    const id = `mock-${slug}-${Date.now()}`;
     MOCK_TENANTS[slug] = {
-      id: `mock-${slug}-${Date.now()}`,
+      id,
       slug,
       name,
       motto: motto || null,
@@ -78,9 +81,9 @@ export async function createSchool(formData: FormData): Promise<ActionResult> {
       isActive: true,
       subscriptionTier,
       theme: {
-        primaryColor: "#0f172a",
+        primaryColor,
         secondaryColor: "#1e293b",
-        accentColor: "#d97706",
+        accentColor,
         fontFamily: "sans",
         logoUrl: null,
         faviconUrl: null,
@@ -88,10 +91,11 @@ export async function createSchool(formData: FormData): Promise<ActionResult> {
       },
     };
     revalidatePath("/platform-admin");
-    return { ok: true };
+    return { ok: true, data: { id } };
   }
 
-  const supabase = await createClient();
+  const serviceClient = createServiceRoleClient();
+  const supabase = serviceClient || (await createClient());
 
   // Check slug uniqueness
   const { data: existing } = await supabase
@@ -115,6 +119,8 @@ export async function createSchool(formData: FormData): Promise<ActionResult> {
       phone: phone || null,
       address: address || null,
       subscription_tier: subscriptionTier,
+      primary_color: primaryColor,
+      accent_color: accentColor,
       is_active: true,
       is_default: false,
     })
@@ -130,9 +136,9 @@ export async function createSchool(formData: FormData): Promise<ActionResult> {
   // Initialize theme
   await supabase.from("school_themes").insert({
     school_id: schoolId,
-    primary_color: "#0f172a",
+    primary_color: primaryColor,
     secondary_color: "#1e293b",
-    accent_color: "#d97706",
+    accent_color: accentColor,
     font_family: "sans",
   });
 
@@ -169,16 +175,16 @@ export async function createSchool(formData: FormData): Promise<ActionResult> {
 
   // Initialize default homepage sections
   const defaultSections = [
-    { section_key: "hero", title: "Hero Banner", sort_order: 1 },
-    { section_key: "stats", title: "Statistics", sort_order: 2 },
-    { section_key: "about_preview", title: "About Highlights", sort_order: 3 },
-    { section_key: "academics_preview", title: "Academics Overview", sort_order: 4 },
-    { section_key: "news_preview", title: "Latest News", sort_order: 5 },
-    { section_key: "events_preview", title: "Upcoming Events", sort_order: 6 },
-    { section_key: "achievements_preview", title: "Achievements", sort_order: 7 },
-    { section_key: "facilities_preview", title: "Campus Facilities", sort_order: 8 },
-    { section_key: "gallery_preview", title: "Photo Gallery", sort_order: 9 },
-    { section_key: "admissions_cta", title: "Admissions CTA", sort_order: 10 },
+    { section_key: "hero", title: "Hero Banner", subtitle: "Campus hero banner and admissions prompt", sort_order: 1 },
+    { section_key: "stats", title: "Statistics", subtitle: "Key numeric milestones and figures", sort_order: 2 },
+    { section_key: "about_preview", title: "About Preview", subtitle: "Mission overview and welcome letter", sort_order: 3 },
+    { section_key: "academics_preview", title: "Academics Preview", subtitle: "Curriculum pathways overview", sort_order: 4 },
+    { section_key: "news_preview", title: "News & Notices", subtitle: "Recent campus bulletins", sort_order: 5 },
+    { section_key: "events_preview", title: "Upcoming Events", subtitle: "Assembly and event calendar preview", sort_order: 6 },
+    { section_key: "achievements_preview", title: "Achievements", subtitle: "Trophies and Olympiad medals", sort_order: 7 },
+    { section_key: "facilities_preview", title: "Campus Facilities", subtitle: "Robotics hub, olympic pool, labs", sort_order: 8 },
+    { section_key: "gallery_preview", title: "Gallery", subtitle: "Student life snapshots", sort_order: 9 },
+    { section_key: "admissions_cta", title: "Admissions CTA", subtitle: "Inquiry and prospectus card", sort_order: 10 },
   ];
 
   await supabase.from("school_homepage_sections").insert(
@@ -189,12 +195,35 @@ export async function createSchool(formData: FormData): Promise<ActionResult> {
     }))
   );
 
-  // Send invitation if initial admin email provided
+  // Initialize school settings
+  await supabase.from("school_settings").insert({
+    school_id: schoolId,
+    school_name: name,
+    tagline: motto || null,
+    contact_email: email || null,
+    contact_phone: phone || null,
+    contact_address: address || null,
+    office_hours: [
+      { label: "Monday – Friday", value: "08:00 AM – 04:00 PM" },
+      { label: "Saturday", value: "09:00 AM – 01:00 PM" },
+      { label: "Sunday", value: "Closed" },
+    ],
+    social_links: {},
+  });
+
+  // Seed default home content
+  await supabase.from("home_content").insert({
+    school_id: schoolId,
+    principal_welcome: `Welcome to ${name}. We are dedicated to providing modern academic pathways, state-of-the-art facilities, and character development for every learner.`,
+  });
+
+  // If initial admin email provided, record invite
   if (initialAdminEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(initialAdminEmail)) {
     await supabase.from("school_invitations").insert({
+      email: initialAdminEmail.toLowerCase(),
       school_id: schoolId,
-      email: initialAdminEmail,
-      role: "owner",
+      role: "admin",
+      is_platform_admin: false,
       invited_by: session.userId,
     });
   }
@@ -214,9 +243,12 @@ export async function createSchool(formData: FormData): Promise<ActionResult> {
 }
 
 /**
- * Updates an institution's profile, status, domain, or branding.
+ * Updates an institution's profile and active status.
  */
-export async function updateSchool(schoolId: string, formData: FormData): Promise<ActionResult> {
+export async function updateSchool(
+  schoolId: string,
+  formData: FormData
+): Promise<ActionResult> {
   const session = await requirePlatformAdmin();
 
   const name = String(formData.get("name") ?? "").trim();
@@ -225,35 +257,33 @@ export async function updateSchool(schoolId: string, formData: FormData): Promis
   const email = String(formData.get("email") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
   const address = String(formData.get("address") ?? "").trim();
-  const isActive = formData.get("isActive") === "true";
   const customDomain = String(formData.get("customDomain") ?? "").trim().toLowerCase();
+  const subscriptionTier = String(formData.get("subscriptionTier") ?? "free").trim().toLowerCase();
   const primaryColor = String(formData.get("primaryColor") ?? "").trim();
   const accentColor = String(formData.get("accentColor") ?? "").trim();
+  const isActive = formData.get("isActive") === "true";
 
-  if (!name || !slug) return fail("Name and slug are required.");
+  if (!name || !slug) return fail("Institution name and URL slug are required.");
 
   if (!isSupabaseConfigured) {
     if (MOCK_TENANTS[slug]) {
-      MOCK_TENANTS[slug].name = name;
-      MOCK_TENANTS[slug].isActive = isActive;
+      MOCK_TENANTS[slug] = {
+        ...MOCK_TENANTS[slug],
+        name,
+        slug,
+        motto: motto || null,
+        email: email || null,
+        phone: phone || null,
+        address: address || null,
+        isActive,
+        subscriptionTier: subscriptionTier as any,
+      };
     }
     revalidatePath("/platform-admin");
     return { ok: true };
   }
 
   const supabase = await createClient();
-
-  // Check slug conflict with another school
-  const { data: conflict } = await supabase
-    .from("schools")
-    .select("id")
-    .eq("slug", slug)
-    .neq("id", schoolId)
-    .maybeSingle();
-
-  if (conflict) {
-    return fail(`The slug '${slug}' is already taken by another institution.`);
-  }
 
   const { error } = await supabase
     .from("schools")
@@ -264,10 +294,11 @@ export async function updateSchool(schoolId: string, formData: FormData): Promis
       email: email || null,
       phone: phone || null,
       address: address || null,
-      is_active: isActive,
       custom_domain: customDomain || null,
-      primary_color: primaryColor || null,
-      accent_color: accentColor || null,
+      subscription_tier: subscriptionTier,
+      primary_color: primaryColor || undefined,
+      accent_color: accentColor || undefined,
+      is_active: isActive,
       updated_at: new Date().toISOString(),
     })
     .eq("id", schoolId);
@@ -299,9 +330,12 @@ export async function updateSchool(schoolId: string, formData: FormData): Promis
 }
 
 /**
- * Toggles an institution's active/inactive state.
+ * Toggles an institution's active/suspended status.
  */
-export async function toggleSchoolActive(schoolId: string, isActive: boolean): Promise<ActionResult> {
+export async function toggleSchoolActive(
+  schoolId: string,
+  currentStatus: boolean
+): Promise<ActionResult> {
   const session = await requirePlatformAdmin();
 
   if (!isSupabaseConfigured) {
@@ -312,7 +346,7 @@ export async function toggleSchoolActive(schoolId: string, isActive: boolean): P
   const supabase = await createClient();
   const { error } = await supabase
     .from("schools")
-    .update({ is_active: isActive, updated_at: new Date().toISOString() })
+    .update({ is_active: !currentStatus, updated_at: new Date().toISOString() })
     .eq("id", schoolId);
 
   if (error) return fail(error.message);
@@ -320,7 +354,7 @@ export async function toggleSchoolActive(schoolId: string, isActive: boolean): P
   await logAudit(
     session.userId,
     session.email,
-    isActive ? "school.activated" : "school.deactivated",
+    currentStatus ? "school.deactivated" : "school.activated",
     "school",
     schoolId,
     schoolId
@@ -341,18 +375,25 @@ export async function deleteSchool(schoolId: string): Promise<ActionResult> {
     return { ok: true };
   }
 
-  const supabase = await createClient();
+  const serviceClient = createServiceRoleClient();
+  const supabase = serviceClient || (await createClient());
 
-  // Safety check: prevent deleting the default platform institution
   const { data: school } = await supabase
     .from("schools")
     .select("is_default, name")
     .eq("id", schoolId)
     .single();
 
-  if (school?.is_default) {
-    return fail("Cannot delete the default root platform institution.");
-  }
+  // 1. Unlink profiles referencing this school so foreign key constraints do not block
+  await supabase.from("profiles").update({ school_id: null }).eq("school_id", schoolId);
+  // 2. Remove related records in child tables
+  await supabase.from("school_themes").delete().eq("school_id", schoolId);
+  await supabase.from("school_pages").delete().eq("school_id", schoolId);
+  await supabase.from("school_homepage_sections").delete().eq("school_id", schoolId);
+  await supabase.from("school_subscriptions").delete().eq("school_id", schoolId);
+  await supabase.from("school_domains").delete().eq("school_id", schoolId);
+  await supabase.from("school_invitations").delete().eq("school_id", schoolId);
+  await supabase.from("custom_pages").delete().eq("school_id", schoolId);
 
   const { error } = await supabase.from("schools").delete().eq("id", schoolId);
   if (error) return fail(error.message);
@@ -374,10 +415,10 @@ export async function deleteSchool(schoolId: string): Promise<ActionResult> {
 /**
  * Updates an institution's subscription tier or status.
  */
-export async function updateSubscription(
+export async function updateSchoolSubscription(
   schoolId: string,
-  plan: "free" | "starter" | "pro" | "enterprise",
-  status: "active" | "trialing" | "past_due" | "canceled" | "paused"
+  tier: "free" | "starter" | "pro" | "enterprise",
+  status: "active" | "past_due" | "canceled" | "trialing"
 ): Promise<ActionResult> {
   const session = await requirePlatformAdmin();
 
@@ -390,19 +431,17 @@ export async function updateSubscription(
 
   await supabase
     .from("schools")
-    .update({ subscription_tier: plan, updated_at: new Date().toISOString() })
+    .update({ subscription_tier: tier, updated_at: new Date().toISOString() })
     .eq("id", schoolId);
 
-  const { error } = await supabase
+  await supabase
     .from("school_subscriptions")
     .upsert({
       school_id: schoolId,
-      plan,
+      plan: tier,
       status,
       updated_at: new Date().toISOString(),
     });
-
-  if (error) return fail(error.message);
 
   await logAudit(
     session.userId,
@@ -411,7 +450,7 @@ export async function updateSubscription(
     "school_subscriptions",
     schoolId,
     schoolId,
-    { plan, status }
+    { tier, status }
   );
 
   revalidatePath("/platform-admin");
@@ -419,17 +458,25 @@ export async function updateSubscription(
 }
 
 /**
- * Adds a custom domain or subdomain to an institution.
+ * Alias for updating an institution subscription (used by /platform-admin/subscriptions)
  */
-export async function addDomain(
+export async function updateSubscription(
   schoolId: string,
-  domain: string,
-  isPrimary: boolean = false
+  tier: "free" | "starter" | "pro" | "enterprise",
+  status: "active" | "past_due" | "canceled" | "trialing" = "active"
+): Promise<ActionResult> {
+  return updateSchoolSubscription(schoolId, tier, status);
+}
+
+/**
+ * Updates or registers a custom domain for a school.
+ */
+export async function updateSchoolDomain(
+  schoolId: string,
+  domain: string
 ): Promise<ActionResult> {
   const session = await requirePlatformAdmin();
-
-  const cleanDomain = domain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-  if (!cleanDomain) return fail("Valid domain name required.");
+  const cleanDomain = domain.trim().toLowerCase();
 
   if (!isSupabaseConfigured) {
     revalidatePath("/platform-admin");
@@ -438,29 +485,37 @@ export async function addDomain(
 
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("school_domains")
-    .insert({
+  if (cleanDomain) {
+    const { data: existing } = await supabase
+      .from("school_domains")
+      .select("school_id")
+      .eq("domain", cleanDomain)
+      .neq("school_id", schoolId)
+      .maybeSingle();
+
+    if (existing) {
+      return fail(`Domain '${cleanDomain}' is already bound to another institution.`);
+    }
+
+    await supabase.from("school_domains").upsert({
       school_id: schoolId,
       domain: cleanDomain,
-      is_primary: isPrimary,
-      is_verified: true,
-    })
-    .select("id")
-    .single();
+      is_primary: true,
+      verified_at: new Date().toISOString(),
+    });
 
-  if (error) return fail(error.message);
-
-  if (isPrimary) {
     await supabase.from("schools").update({ custom_domain: cleanDomain }).eq("id", schoolId);
+  } else {
+    await supabase.from("school_domains").delete().eq("school_id", schoolId);
+    await supabase.from("schools").update({ custom_domain: null }).eq("id", schoolId);
   }
 
   await logAudit(
     session.userId,
     session.email,
-    "domain.added",
+    "domain.updated",
     "school_domains",
-    data.id,
+    schoolId,
     schoolId,
     { domain: cleanDomain }
   );
@@ -470,7 +525,18 @@ export async function addDomain(
 }
 
 /**
- * Deletes a custom domain mapping.
+ * Alias for registering/adding a domain (used by /platform-admin/domains)
+ */
+export async function addDomain(
+  schoolId: string,
+  domain: string,
+  isPrimary: boolean = true
+): Promise<ActionResult> {
+  return updateSchoolDomain(schoolId, domain);
+}
+
+/**
+ * Deletes a domain record.
  */
 export async function deleteDomain(domainId: string): Promise<ActionResult> {
   const session = await requirePlatformAdmin();
@@ -481,18 +547,197 @@ export async function deleteDomain(domainId: string): Promise<ActionResult> {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from("school_domains").delete().eq("id", domainId);
-  if (error) return fail(error.message);
+  const { data: dom } = await supabase
+    .from("school_domains")
+    .select("school_id")
+    .eq("id", domainId)
+    .single();
+
+  if (dom?.school_id) {
+    await supabase.from("schools").update({ custom_domain: null }).eq("id", dom.school_id);
+  }
+
+  await supabase.from("school_domains").delete().eq("id", domainId);
 
   await logAudit(
     session.userId,
     session.email,
     "domain.deleted",
     "school_domains",
-    domainId
+    domainId,
+    dom?.school_id
   );
 
   revalidatePath("/platform-admin");
+  return { ok: true };
+}
+
+/**
+ * Creates a brand-new School Administrator account with confirmed email and password.
+ */
+export async function createSchoolAdmin(formData: FormData): Promise<ActionResult<{ userId: string }>> {
+  const session = await requirePlatformAdmin();
+
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "").trim();
+  const fullName = String(formData.get("fullName") ?? "").trim() || "School Administrator";
+  const schoolId = String(formData.get("schoolId") ?? "").trim() || null;
+  const role = (String(formData.get("role") ?? "admin").trim()) as "owner" | "admin" | "editor" | "viewer";
+  const isPlatformAdmin = formData.get("isPlatformAdmin") === "true";
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return fail("Please enter a valid email address.");
+  }
+  if (!password || password.length < 6) {
+    return fail("Password must be at least 6 characters.");
+  }
+  if (!schoolId && !isPlatformAdmin) {
+    return fail("Please assign an institution to the school administrator.");
+  }
+
+  const serviceClient = createServiceRoleClient();
+  if (!serviceClient) {
+    return fail("Supabase service credentials are required to provision administrator accounts.");
+  }
+
+  let targetUserId: string;
+
+  // Check if user already exists in auth.users
+  const { data: listData } = await serviceClient.auth.admin.listUsers();
+  const existingUser = listData?.users?.find((u) => u.email?.toLowerCase() === email);
+
+  if (existingUser) {
+    targetUserId = existingUser.id;
+    const { error: updateErr } = await serviceClient.auth.admin.updateUserById(targetUserId, {
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: fullName },
+    });
+    if (updateErr) return fail(updateErr.message);
+  } else {
+    const { data: newUser, error: createErr } = await serviceClient.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: fullName },
+    });
+    if (createErr || !newUser.user) {
+      return fail(createErr?.message || "Failed to create user account.");
+    }
+    targetUserId = newUser.user.id;
+  }
+
+  // Upsert profile in public.profiles using service role client to bypass RLS
+  const { error: profErr } = await serviceClient.from("profiles").upsert({
+    id: targetUserId,
+    email,
+    full_name: fullName,
+    school_id: isPlatformAdmin ? null : schoolId,
+    role,
+    is_platform_admin: isPlatformAdmin,
+    is_active: true,
+    updated_at: new Date().toISOString(),
+  });
+
+  if (profErr) return fail(profErr.message);
+
+  if (isPlatformAdmin) {
+    await serviceClient.from("platform_admins").upsert({ user_id: targetUserId, email });
+  } else {
+    await serviceClient.from("platform_admins").delete().eq("user_id", targetUserId);
+  }
+
+  await logAudit(
+    session.userId,
+    session.email,
+    "user.created",
+    "profiles",
+    targetUserId,
+    schoolId,
+    { email, role, isPlatformAdmin }
+  );
+
+  revalidatePath("/platform-admin/users");
+  return { ok: true, data: { userId: targetUserId } };
+}
+
+/**
+ * Permanently deletes a user from auth and profiles.
+ */
+export async function deleteUser(userId: string): Promise<ActionResult> {
+  const session = await requirePlatformAdmin();
+
+  if (session.userId === userId) {
+    return fail("You cannot delete your own Super Admin account.");
+  }
+
+  const serviceClient = createServiceRoleClient();
+  if (serviceClient) {
+    await serviceClient.auth.admin.deleteUser(userId);
+  }
+
+  const dbClient = serviceClient || (await createClient());
+  await dbClient.from("platform_admins").delete().eq("user_id", userId);
+  await dbClient.from("profiles").delete().eq("id", userId);
+
+  await logAudit(
+    session.userId,
+    session.email,
+    "user.deleted",
+    "profiles",
+    userId,
+    null
+  );
+
+  revalidatePath("/platform-admin/users");
+  return { ok: true };
+}
+
+/**
+ * Toggles a user's active/suspended status.
+ */
+export async function toggleUserActive(userId: string, currentActive: boolean): Promise<ActionResult> {
+  const session = await requirePlatformAdmin();
+
+  if (session.userId === userId) {
+    return fail("You cannot deactivate your own Super Admin account.");
+  }
+
+  const serviceClient = createServiceRoleClient();
+  const dbClient = serviceClient || (await createClient());
+  const { error } = await dbClient
+    .from("profiles")
+    .update({ is_active: !currentActive, updated_at: new Date().toISOString() })
+    .eq("id", userId);
+
+  if (error) return fail(error.message);
+
+  revalidatePath("/platform-admin/users");
+  return { ok: true };
+}
+
+/**
+ * Resets a user's password directly.
+ */
+export async function updateUserPassword(userId: string, newPassword: string): Promise<ActionResult> {
+  await requirePlatformAdmin();
+
+  if (!newPassword || newPassword.length < 6) {
+    return fail("Password must be at least 6 characters.");
+  }
+
+  const serviceClient = createServiceRoleClient();
+  if (!serviceClient) {
+    return fail("Supabase service credentials are required to reset passwords.");
+  }
+
+  const { error } = await serviceClient.auth.admin.updateUserById(userId, {
+    password: newPassword,
+  });
+
+  if (error) return fail(error.message);
+
+  revalidatePath("/platform-admin/users");
   return { ok: true };
 }
 

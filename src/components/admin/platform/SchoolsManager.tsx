@@ -14,6 +14,7 @@ import {
   Globe,
   Loader2,
   X,
+  Palette,
 } from "lucide-react";
 import {
   createSchool,
@@ -40,6 +41,16 @@ export interface SchoolItem {
   createdAt: string;
 }
 
+export const COLOR_PRESETS = [
+  { name: "Navy & Gold", primary: "#0f172a", accent: "#d97706" },
+  { name: "Royal Indigo", primary: "#1e1b4b", accent: "#6366f1" },
+  { name: "Forest Emerald", primary: "#064e3b", accent: "#059669" },
+  { name: "Deep Maroon", primary: "#4c0519", accent: "#e11d48" },
+  { name: "Oxford Blue", primary: "#1e3a8a", accent: "#f59e0b" },
+  { name: "Imperial Purple", primary: "#3b0764", accent: "#a855f7" },
+  { name: "Modern Charcoal", primary: "#18181b", accent: "#0284c7" },
+];
+
 export const SchoolsManager: React.FC<{ initialSchools: SchoolItem[] }> = ({
   initialSchools,
 }) => {
@@ -51,6 +62,13 @@ export const SchoolsManager: React.FC<{ initialSchools: SchoolItem[] }> = ({
   const [deletingSchool, setDeletingSchool] = useState<SchoolItem | null>(null);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
+
+  // Color states for create & edit modals
+  const [createPrimary, setCreatePrimary] = useState("#0f172a");
+  const [createAccent, setCreateAccent] = useState("#d97706");
+
+  const [editPrimary, setEditPrimary] = useState("#0f172a");
+  const [editAccent, setEditAccent] = useState("#d97706");
 
   const filtered = schools.filter((s) => {
     const matchesSearch =
@@ -84,8 +102,8 @@ export const SchoolsManager: React.FC<{ initialSchools: SchoolItem[] }> = ({
           isDefault: false,
           subscriptionTier: String(fd.get("subscriptionTier") || "free"),
           customDomain: null,
-          primaryColor: "#0f172a",
-          accentColor: "#d97706",
+          primaryColor: createPrimary,
+          accentColor: createAccent,
           createdAt: new Date().toISOString(),
         };
         setSchools([newSchool, ...schools]);
@@ -312,21 +330,23 @@ export const SchoolsManager: React.FC<{ initialSchools: SchoolItem[] }> = ({
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <button
-                        onClick={() => setEditingSchool(school)}
+                        onClick={() => {
+                          setEditingSchool(school);
+                          setEditPrimary(school.primaryColor || "#0f172a");
+                          setEditAccent(school.accentColor || "#d97706");
+                        }}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
                         title="Edit Institution"
                       >
                         <Edit2 className="w-4 h-4" />
                       </button>
-                      {!school.isDefault && (
-                        <button
-                          onClick={() => setDeletingSchool(school)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-                          title="Delete Institution"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
+                      <button
+                        onClick={() => setDeletingSchool(school)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                        title="Delete Institution"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -434,6 +454,103 @@ export const SchoolsManager: React.FC<{ initialSchools: SchoolItem[] }> = ({
                 </div>
               </div>
 
+              {/* Brand Colors & Palette Section */}
+              <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-bold text-white flex items-center gap-1.5">
+                    <Palette className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Brand Colors & Palette Presets</span>
+                  </label>
+                  <span className="text-[10px] text-slate-400">Click a preset or enter custom Hex</span>
+                </div>
+
+                {/* Presets */}
+                <div className="flex flex-wrap gap-2">
+                  {COLOR_PRESETS.map((p) => (
+                    <button
+                      key={p.name}
+                      type="button"
+                      onClick={() => {
+                        setCreatePrimary(p.primary);
+                        setCreateAccent(p.accent);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition-colors"
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full border border-white/20 shadow-sm"
+                        style={{ backgroundColor: p.primary }}
+                      />
+                      <span
+                        className="w-3 h-3 rounded-full border border-white/20 shadow-sm -ml-2"
+                        style={{ backgroundColor: p.accent }}
+                      />
+                      <span>{p.name}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Primary & Accent Color Inputs with Hex and Color Picker */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      Primary Color (Header, Base)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={createPrimary}
+                        onChange={(e) => setCreatePrimary(e.target.value)}
+                        className="w-8 h-8 rounded-lg border border-slate-800 bg-transparent cursor-pointer p-0 shrink-0"
+                      />
+                      <input
+                        name="primaryColor"
+                        type="text"
+                        value={createPrimary}
+                        onChange={(e) => setCreatePrimary(e.target.value)}
+                        placeholder="#0f172a"
+                        className="w-full px-3 py-1.5 text-xs bg-slate-900 border border-slate-800 rounded-lg text-white font-mono focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      Accent Color (Buttons, Highlights)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={createAccent}
+                        onChange={(e) => setCreateAccent(e.target.value)}
+                        className="w-8 h-8 rounded-lg border border-slate-800 bg-transparent cursor-pointer p-0 shrink-0"
+                      />
+                      <input
+                        name="accentColor"
+                        type="text"
+                        value={createAccent}
+                        onChange={(e) => setCreateAccent(e.target.value)}
+                        placeholder="#d97706"
+                        className="w-full px-3 py-1.5 text-xs bg-slate-900 border border-slate-800 rounded-lg text-white font-mono focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Preview */}
+                <div
+                  className="p-2.5 rounded-lg border border-white/10 flex items-center justify-between text-xs font-bold text-white transition-colors"
+                  style={{ backgroundColor: createPrimary }}
+                >
+                  <span className="truncate">Sample School Header</span>
+                  <span
+                    className="px-2.5 py-1 rounded-md text-[10px] font-bold text-white shadow-sm"
+                    style={{ backgroundColor: createAccent }}
+                  >
+                    Admissions CTA
+                  </span>
+                </div>
+              </div>
+
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
                 <button
                   type="button"
@@ -505,25 +622,6 @@ export const SchoolsManager: React.FC<{ initialSchools: SchoolItem[] }> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Primary Color (Hex)</label>
-                  <input
-                    name="primaryColor"
-                    defaultValue={editingSchool.primaryColor || "#0f172a"}
-                    className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white font-mono focus:outline-none focus:border-amber-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Accent Color (Hex)</label>
-                  <input
-                    name="accentColor"
-                    defaultValue={editingSchool.accentColor || "#d97706"}
-                    className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white font-mono focus:outline-none focus:border-amber-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">Contact Email</label>
                   <input
                     type="email"
@@ -542,6 +640,103 @@ export const SchoolsManager: React.FC<{ initialSchools: SchoolItem[] }> = ({
                     <option value="true">Active (Publicly Accessible)</option>
                     <option value="false">Inactive (Suspended)</option>
                   </select>
+                </div>
+              </div>
+
+              {/* Brand Colors & Palette Section */}
+              <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-bold text-white flex items-center gap-1.5">
+                    <Palette className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Brand Colors & Palette Presets</span>
+                  </label>
+                  <span className="text-[10px] text-slate-400">Click a preset or enter custom Hex</span>
+                </div>
+
+                {/* Presets */}
+                <div className="flex flex-wrap gap-2">
+                  {COLOR_PRESETS.map((p) => (
+                    <button
+                      key={p.name}
+                      type="button"
+                      onClick={() => {
+                        setEditPrimary(p.primary);
+                        setEditAccent(p.accent);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition-colors"
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full border border-white/20 shadow-sm"
+                        style={{ backgroundColor: p.primary }}
+                      />
+                      <span
+                        className="w-3 h-3 rounded-full border border-white/20 shadow-sm -ml-2"
+                        style={{ backgroundColor: p.accent }}
+                      />
+                      <span>{p.name}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Primary & Accent Color Inputs with Hex and Color Picker */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      Primary Color (Header, Base)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={editPrimary}
+                        onChange={(e) => setEditPrimary(e.target.value)}
+                        className="w-8 h-8 rounded-lg border border-slate-800 bg-transparent cursor-pointer p-0 shrink-0"
+                      />
+                      <input
+                        name="primaryColor"
+                        type="text"
+                        value={editPrimary}
+                        onChange={(e) => setEditPrimary(e.target.value)}
+                        placeholder="#0f172a"
+                        className="w-full px-3 py-1.5 text-xs bg-slate-900 border border-slate-800 rounded-lg text-white font-mono focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      Accent Color (Buttons, Highlights)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={editAccent}
+                        onChange={(e) => setEditAccent(e.target.value)}
+                        className="w-8 h-8 rounded-lg border border-slate-800 bg-transparent cursor-pointer p-0 shrink-0"
+                      />
+                      <input
+                        name="accentColor"
+                        type="text"
+                        value={editAccent}
+                        onChange={(e) => setEditAccent(e.target.value)}
+                        placeholder="#d97706"
+                        className="w-full px-3 py-1.5 text-xs bg-slate-900 border border-slate-800 rounded-lg text-white font-mono focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Preview */}
+                <div
+                  className="p-2.5 rounded-lg border border-white/10 flex items-center justify-between text-xs font-bold text-white transition-colors"
+                  style={{ backgroundColor: editPrimary }}
+                >
+                  <span className="truncate">{editingSchool.name} Header</span>
+                  <span
+                    className="px-2.5 py-1 rounded-md text-[10px] font-bold text-white shadow-sm"
+                    style={{ backgroundColor: editAccent }}
+                  >
+                    Admissions CTA
+                  </span>
                 </div>
               </div>
 

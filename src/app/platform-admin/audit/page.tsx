@@ -1,6 +1,7 @@
 import React from "react";
 import { ShieldCheck, User, Clock, Terminal } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { requirePlatformAdmin } from "@/lib/supabase/auth";
 
 interface AuditEntry {
   id: string;
@@ -13,6 +14,7 @@ interface AuditEntry {
 }
 
 export default async function PlatformAuditPage() {
+  await requirePlatformAdmin();
   let logs: AuditEntry[] = [];
 
   if (isSupabaseConfigured) {
@@ -45,28 +47,28 @@ export default async function PlatformAuditPage() {
       {
         id: "l-1",
         action: "school.provisioned",
-        actorEmail: "superadmin@edusaas.com",
+        actorEmail: "superadmin@example.com",
         targetType: "school",
-        targetId: "irshad",
-        details: { name: "Irshad Academy", tier: "pro" },
+        targetId: "demo-school",
+        details: { name: "School", tier: "pro" },
         createdAt: new Date().toISOString(),
       },
       {
         id: "l-2",
         action: "domain.verified",
-        actorEmail: "superadmin@edusaas.com",
+        actorEmail: "superadmin@example.com",
         targetType: "school_domains",
-        targetId: "irshadacademy.edu",
+        targetId: "example.edu",
         details: { status: "ssl_active" },
         createdAt: new Date(Date.now() - 3600000).toISOString(),
       },
       {
         id: "l-3",
         action: "user.role_promoted",
-        actorEmail: "superadmin@edusaas.com",
+        actorEmail: "superadmin@example.com",
         targetType: "profiles",
         targetId: "user-1",
-        details: { newRole: "owner", school: "pinecrest" },
+        details: { newRole: "owner", school: "sample-school" },
         createdAt: new Date(Date.now() - 7200000).toISOString(),
       },
     ];

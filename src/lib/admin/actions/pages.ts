@@ -1,11 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { createClient, createServiceRoleClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/supabase/auth";
 import { revalidateContent } from "@/lib/admin/revalidate";
+import { DEFAULT_PAGE_CONFIGS } from "@/lib/tenant";
 
-export interface ActionResult<T = unknown> {
+export interface ActionResult<T = any> {
   ok: boolean;
   error?: string;
   data?: T;
@@ -13,12 +14,18 @@ export interface ActionResult<T = unknown> {
 
 const fail = (error: string): ActionResult => ({ ok: false, error });
 
+function isUuid(val: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+}
+
 /**
  * Toggles a standard school page enabled/disabled without deleting content.
+ * Accepts either a UUID or a page_key (e.g. "academics", "about").
  */
-export async function togglePageEnabled(pageId: string, isEnabled: boolean): Promise<ActionResult> {
+export async function togglePageEnabled(pageIdOrKey: string, isEnabled: boolean): Promise<ActionResult> {
   const session = await requireAdmin();
-  if (!session.schoolId && !session.isPlatformAdmin) return fail("No school attached to this account.");
+  const schoolId = session.schoolId;
+  if (!schoolId && !session.isPlatformAdmin) return fail("No school attached to this account.");
 
   if (!isSupabaseConfigured) {
     revalidatePath("/admin/pages");
@@ -26,13 +33,45 @@ export async function togglePageEnabled(pageId: string, isEnabled: boolean): Pro
     return { ok: true };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("school_pages")
-    .update({ is_enabled: isEnabled, updated_at: new Date().toISOString() })
-    .eq("id", pageId);
+  const service = createServiceRoleClient();
+  const supabase = service || (await createClient());
 
-  if (error) return fail(error.message);
+  if (isUuid(pageIdOrKey)) {
+    const { error } = await supabase
+      .from("school_pages")
+      .update({ is_enabled: isEnabled, updated_at: new Date().toISOString() })
+      .eq("id", pageIdOrKey);
+    if (error) return fail(error.message);
+  } else if (schoolId) {
+    const { data, error } = await supabase
+      .from("school_pages")
+      .update({ is_enabled: isEnabled, updated_at: new Date().toISOString() })
+      .eq("school_id", schoolId)
+      .eq("page_key", pageIdOrKey)
+      .select("id");
+
+    if (error) return fail(error.message);
+
+    if (!data || data.length === 0) {
+      const def = DEFAULT_PAGE_CONFIGS.find(
+        (p) => p.pageKey === pageIdOrKey || p.slug === pageIdOrKey
+      );
+      await supabase.from("school_pages").upsert(
+        {
+          school_id: schoolId,
+          page_key: def?.pageKey || pageIdOrKey,
+          title: def?.title || pageIdOrKey,
+          nav_label: def?.navLabel || pageIdOrKey,
+          slug: def?.slug || pageIdOrKey,
+          is_enabled: isEnabled,
+          is_in_nav: def?.isInNav ?? true,
+          sort_order: def?.sortOrder ?? 1,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "school_id,page_key" }
+      );
+    }
+  }
 
   revalidatePath("/admin/pages");
   revalidateContent("school_pages");
@@ -41,10 +80,12 @@ export async function togglePageEnabled(pageId: string, isEnabled: boolean): Pro
 
 /**
  * Toggles whether a standard page appears in navigation.
+ * Accepts either a UUID or a page_key (e.g. "academics", "about").
  */
-export async function togglePageInNav(pageId: string, isInNav: boolean): Promise<ActionResult> {
+export async function togglePageInNav(pageIdOrKey: string, isInNav: boolean): Promise<ActionResult> {
   const session = await requireAdmin();
-  if (!session.schoolId && !session.isPlatformAdmin) return fail("No school attached to this account.");
+  const schoolId = session.schoolId;
+  if (!schoolId && !session.isPlatformAdmin) return fail("No school attached to this account.");
 
   if (!isSupabaseConfigured) {
     revalidatePath("/admin/pages");
@@ -52,13 +93,45 @@ export async function togglePageInNav(pageId: string, isInNav: boolean): Promise
     return { ok: true };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("school_pages")
-    .update({ is_in_nav: isInNav, updated_at: new Date().toISOString() })
-    .eq("id", pageId);
+  const service = createServiceRoleClient();
+  const supabase = service || (await createClient());
 
-  if (error) return fail(error.message);
+  if (isUuid(pageIdOrKey)) {
+    const { error } = await supabase
+      .from("school_pages")
+      .update({ is_in_nav: isInNav, updated_at: new Date().toISOString() })
+      .eq("id", pageIdOrKey);
+    if (error) return fail(error.message);
+  } else if (schoolId) {
+    const { data, error } = await supabase
+      .from("school_pages")
+      .update({ is_in_nav: isInNav, updated_at: new Date().toISOString() })
+      .eq("school_id", schoolId)
+      .eq("page_key", pageIdOrKey)
+      .select("id");
+
+    if (error) return fail(error.message);
+
+    if (!data || data.length === 0) {
+      const def = DEFAULT_PAGE_CONFIGS.find(
+        (p) => p.pageKey === pageIdOrKey || p.slug === pageIdOrKey
+      );
+      await supabase.from("school_pages").upsert(
+        {
+          school_id: schoolId,
+          page_key: def?.pageKey || pageIdOrKey,
+          title: def?.title || pageIdOrKey,
+          nav_label: def?.navLabel || pageIdOrKey,
+          slug: def?.slug || pageIdOrKey,
+          is_enabled: def?.isEnabled ?? true,
+          is_in_nav: isInNav,
+          sort_order: def?.sortOrder ?? 1,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "school_id,page_key" }
+      );
+    }
+  }
 
   revalidatePath("/admin/pages");
   revalidateContent("school_pages");
@@ -67,15 +140,17 @@ export async function togglePageInNav(pageId: string, isInNav: boolean): Promise
 
 /**
  * Renames a page title, navigation label, and optional slug.
+ * Accepts either a UUID or a page_key.
  */
 export async function updatePageDetails(
-  pageId: string,
+  pageIdOrKey: string,
   title: string,
   navLabel: string,
   slug?: string
 ): Promise<ActionResult> {
   const session = await requireAdmin();
-  if (!session.schoolId && !session.isPlatformAdmin) return fail("No school attached to this account.");
+  const schoolId = session.schoolId;
+  if (!schoolId && !session.isPlatformAdmin) return fail("No school attached to this account.");
 
   const cleanTitle = title.trim();
   const cleanNav = navLabel.trim();
@@ -87,7 +162,9 @@ export async function updatePageDetails(
     return { ok: true };
   }
 
-  const supabase = await createClient();
+  const service = createServiceRoleClient();
+  const supabase = service || (await createClient());
+
   const updatePayload: Record<string, unknown> = {
     title: cleanTitle,
     nav_label: cleanNav,
@@ -98,12 +175,42 @@ export async function updatePageDetails(
     updatePayload.slug = slug.trim().toLowerCase();
   }
 
-  const { error } = await supabase
-    .from("school_pages")
-    .update(updatePayload)
-    .eq("id", pageId);
+  if (isUuid(pageIdOrKey)) {
+    const { error } = await supabase
+      .from("school_pages")
+      .update(updatePayload)
+      .eq("id", pageIdOrKey);
+    if (error) return fail(error.message);
+  } else if (schoolId) {
+    const { data, error } = await supabase
+      .from("school_pages")
+      .update(updatePayload)
+      .eq("school_id", schoolId)
+      .eq("page_key", pageIdOrKey)
+      .select("id");
 
-  if (error) return fail(error.message);
+    if (error) return fail(error.message);
+
+    if (!data || data.length === 0) {
+      const def = DEFAULT_PAGE_CONFIGS.find(
+        (p) => p.pageKey === pageIdOrKey || p.slug === pageIdOrKey
+      );
+      await supabase.from("school_pages").upsert(
+        {
+          school_id: schoolId,
+          page_key: def?.pageKey || pageIdOrKey,
+          title: cleanTitle,
+          nav_label: cleanNav,
+          slug: (slug && slug.trim()) || def?.slug || pageIdOrKey,
+          is_enabled: def?.isEnabled ?? true,
+          is_in_nav: def?.isInNav ?? true,
+          sort_order: def?.sortOrder ?? 1,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "school_id,page_key" }
+      );
+    }
+  }
 
   revalidatePath("/admin/pages");
   revalidateContent("school_pages");
@@ -112,10 +219,12 @@ export async function updatePageDetails(
 
 /**
  * Updates sort order of school pages in batch.
+ * Accepts an array of UUIDs or page_keys.
  */
 export async function reorderPages(orderedPageIds: string[]): Promise<ActionResult> {
   const session = await requireAdmin();
-  if (!session.schoolId && !session.isPlatformAdmin) return fail("No school attached to this account.");
+  const schoolId = session.schoolId;
+  if (!schoolId && !session.isPlatformAdmin) return fail("No school attached to this account.");
 
   if (!isSupabaseConfigured) {
     revalidatePath("/admin/pages");
@@ -123,13 +232,46 @@ export async function reorderPages(orderedPageIds: string[]): Promise<ActionResu
     return { ok: true };
   }
 
-  const supabase = await createClient();
+  const service = createServiceRoleClient();
+  const supabase = service || (await createClient());
 
   for (let i = 0; i < orderedPageIds.length; i++) {
-    await supabase
-      .from("school_pages")
-      .update({ sort_order: i + 1, updated_at: new Date().toISOString() })
-      .eq("id", orderedPageIds[i]);
+    const item = orderedPageIds[i];
+    if (isUuid(item)) {
+      await supabase
+        .from("school_pages")
+        .update({ sort_order: i + 1, updated_at: new Date().toISOString() })
+        .eq("id", item);
+    } else if (schoolId) {
+      const { data } = await supabase
+        .from("school_pages")
+        .update({ sort_order: i + 1, updated_at: new Date().toISOString() })
+        .eq("school_id", schoolId)
+        .eq("page_key", item)
+        .select("id");
+
+      if (!data || data.length === 0) {
+        const def = DEFAULT_PAGE_CONFIGS.find(
+          (p) => p.pageKey === item || p.slug === item
+        );
+        if (def) {
+          await supabase.from("school_pages").upsert(
+            {
+              school_id: schoolId,
+              page_key: def.pageKey,
+              title: def.title,
+              nav_label: def.navLabel,
+              slug: def.slug,
+              is_enabled: def.isEnabled,
+              is_in_nav: def.isInNav,
+              sort_order: i + 1,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "school_id,page_key" }
+          );
+        }
+      }
+    }
   }
 
   revalidatePath("/admin/pages");
@@ -140,7 +282,7 @@ export async function reorderPages(orderedPageIds: string[]): Promise<ActionResu
 /**
  * Creates a new custom page for an institution.
  */
-export async function createCustomPage(formData: FormData): Promise<ActionResult> {
+export async function createCustomPage(formData: FormData): Promise<ActionResult<{ id: string }>> {
   const session = await requireAdmin();
   const schoolId = session.schoolId;
   if (!schoolId && !session.isPlatformAdmin) return fail("No school attached to this account.");
@@ -157,12 +299,14 @@ export async function createCustomPage(formData: FormData): Promise<ActionResult
   if (!title || !slug) return fail("Title and URL slug are required.");
 
   if (!isSupabaseConfigured) {
+    const id = `cp-${Date.now()}`;
     revalidatePath("/admin/custom-pages");
     revalidateContent("custom_pages");
-    return { ok: true };
+    return { ok: true, data: { id } };
   }
 
-  const supabase = await createClient();
+  const service = createServiceRoleClient();
+  const supabase = service || (await createClient());
 
   const { data, error } = await supabase
     .from("custom_pages")
@@ -191,7 +335,8 @@ export async function createCustomPage(formData: FormData): Promise<ActionResult
  */
 export async function updateCustomPage(pageId: string, formData: FormData): Promise<ActionResult> {
   const session = await requireAdmin();
-  if (!session.schoolId && !session.isPlatformAdmin) return fail("No school attached to this account.");
+  const schoolId = session.schoolId;
+  if (!schoolId && !session.isPlatformAdmin) return fail("No school attached to this account.");
 
   const title = String(formData.get("title") ?? "").trim();
   const navLabel = String(formData.get("navLabel") ?? title).trim();
@@ -210,7 +355,8 @@ export async function updateCustomPage(pageId: string, formData: FormData): Prom
     return { ok: true };
   }
 
-  const supabase = await createClient();
+  const service = createServiceRoleClient();
+  const supabase = service || (await createClient());
 
   const { error } = await supabase
     .from("custom_pages")
@@ -246,7 +392,8 @@ export async function deleteCustomPage(pageId: string): Promise<ActionResult> {
     return { ok: true };
   }
 
-  const supabase = await createClient();
+  const service = createServiceRoleClient();
+  const supabase = service || (await createClient());
   const { error } = await supabase.from("custom_pages").delete().eq("id", pageId);
   if (error) return fail(error.message);
 

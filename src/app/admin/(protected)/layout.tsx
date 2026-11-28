@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/supabase/auth";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminSignOutButton } from "@/components/admin/AdminSignOutButton";
@@ -23,6 +24,12 @@ export default async function ProtectedAdminLayout({
   children: React.ReactNode;
 }) {
   const session = await requireAdmin();
+
+  // If a Platform Super Admin opens this area, send them directly to their platform dashboard
+  if (session.isPlatformAdmin) {
+    redirect("/platform-admin");
+  }
+
   const tenant = await resolveTenant({ id: session.schoolId || undefined });
 
   return (
@@ -60,7 +67,10 @@ export default async function ProtectedAdminLayout({
       </header>
 
       <div className="max-w-7xl mx-auto px-6 py-8 flex flex-col lg:flex-row gap-8">
-        <AdminNav />
+        <AdminNav
+          isPlatformAdmin={session.isPlatformAdmin}
+          schoolSlug={tenant.slug}
+        />
         <main className="flex-1 min-w-0">
           <ToastProvider>{children}</ToastProvider>
         </main>

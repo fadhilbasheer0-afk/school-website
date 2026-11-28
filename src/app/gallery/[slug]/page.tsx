@@ -6,33 +6,31 @@ import { ArrowLeft, Images as ImagesIcon, Camera } from "lucide-react";
 import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
 import { AlbumPhotoGrid } from "@/components/gallery/AlbumPhotoGrid";
 import { getGalleryAlbums, getGalleryAlbumBySlug } from "@/lib/content";
+import { resolveTenant } from "@/lib/tenant";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-export const dynamicParams = true;
-
-export async function generateStaticParams() {
-  const albums = await getGalleryAlbums();
-  return albums.map((album) => ({ slug: album.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const detail = await getGalleryAlbumBySlug(slug);
+  const tenant = await resolveTenant();
+  const detail = await getGalleryAlbumBySlug(slug, tenant.id);
   if (!detail) {
-    return { title: "Album Not Found | Irshad Academy" };
+    return { title: "Album Not Found" };
   }
   return {
-    title: `${detail.album.title} | Campus Gallery`,
-    description: detail.album.description || `Photo album from Irshad Academy.`,
+    title: `${detail.album.title} | ${tenant.name}`,
+    description: detail.album.description || "Photo album",
   };
 }
 
 export default async function GalleryAlbumPage({ params }: PageProps) {
   const { slug } = await params;
-  const detail = await getGalleryAlbumBySlug(slug);
+  const tenant = await resolveTenant();
+  const detail = await getGalleryAlbumBySlug(slug, tenant.id);
   if (!detail) notFound();
 
   const { album, photos } = detail;

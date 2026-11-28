@@ -1,0 +1,2118 @@
+"use client";
+
+import React, { useState, useTransition, useRef } from "react";
+import Link from "next/link";
+import {
+  Sparkles,
+  Edit3,
+  Trash2,
+  Plus,
+  Eye,
+  EyeOff,
+  Camera,
+  Upload,
+  Check,
+  X,
+  ArrowRight,
+  ArrowLeft,
+  LayoutDashboard,
+  Layers,
+  GraduationCap,
+  Award,
+  Users,
+  Trophy,
+  Star,
+  Building,
+  Calendar,
+  Newspaper,
+  Save,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  Flame,
+  Phone,
+  Mail,
+  Heart,
+  Globe,
+  Sliders,
+  ChevronDown,
+  BookOpen,
+  Target,
+  Shield,
+  Lightbulb,
+  FileText,
+  Images,
+  FolderOpen,
+  RotateCcw,
+  Loader2,
+} from "lucide-react";
+import {
+  saveInlineStat,
+  deleteInlineStat,
+  saveInlineHero,
+  saveInlineContent,
+  saveInlineSection,
+  deleteInlineSection,
+  saveInlineAnnouncement,
+  deleteInlineAnnouncement,
+  saveInlineEvent,
+  deleteInlineEvent,
+  saveInlineAchievement,
+  deleteInlineAchievement,
+  saveInlineFacility,
+  deleteInlineFacility,
+  saveInlineSchoolInfo,
+  saveInlineTeacher,
+  deleteInlineTeacher,
+  saveInlineGalleryPhoto,
+  deleteInlineGalleryPhoto,
+  saveInlinePageHero,
+  uploadVisualEditorImage,
+  restoreDeletedItem,
+} from "@/lib/admin/actions/visual-editor";
+import { togglePageEnabled, togglePageInNav } from "@/lib/admin/actions/pages";
+import type { TenantContext, HomepageSectionConfig, SchoolSettings, AboutSection, AcademicData, SchoolPageConfig } from "@/lib/tenant";
+
+export type VisualPageId =
+  | "home"
+  | "about"
+  | "academics"
+  | "faculty"
+  | "facilities"
+  | "gallery"
+  | "news"
+  | "contact"
+  | "admissions";
+
+interface DeletedItemTracker {
+  id: string;
+  type: "page" | "section" | "stat" | "announcement" | "teacher" | "facility" | "gallery" | "value";
+  title: string;
+  subtitle?: string;
+  data?: any;
+}
+
+interface VisualEditorProps {
+  tenant: TenantContext;
+  initialPages?: SchoolPageConfig[];
+  initialSections: HomepageSectionConfig[];
+  initialStats: Array<{ id?: string; label?: string; value?: string; number?: string }>;
+  initialHeroSlides: Array<{
+    id?: string;
+    title?: string;
+    subtitle?: string;
+    imageUrl?: string | null;
+    ctaLabel?: string | null;
+    ctaUrl?: string | null;
+  }>;
+  initialAnnouncements?: Array<{ id?: string; title: string; category?: string; date: string; summary: string; image?: string | null }>;
+  initialEvents?: Array<{ id?: string; title: string; startDate?: string; day?: string; month?: string; venue: string; startTime?: string; time?: string }>;
+  initialAchievements?: Array<{ id?: string; title: string; category?: string; description: string }>;
+  initialFacilities?: Array<{ id?: string; title: string; description: string; mainImage?: string; image?: string | null }>;
+  initialTeachers?: Array<{ id?: string; name: string; role?: string; department?: string; education?: string; bio?: string }>;
+  initialGalleryImages?: Array<{ id?: string; src?: string | null; caption?: string; category?: string }>;
+  initialAboutSections?: AboutSection[];
+  initialAcademicData?: AcademicData;
+  initialSettings?: SchoolSettings;
+}
+
+export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
+  tenant,
+  initialPages = [],
+  initialSections,
+  initialStats,
+  initialHeroSlides,
+  initialAnnouncements = [],
+  initialEvents = [],
+  initialAchievements = [],
+  initialFacilities = [],
+  initialTeachers = [],
+  initialGalleryImages = [],
+  initialAboutSections = [],
+  initialAcademicData,
+  initialSettings,
+}) => {
+  // Current active page inside the visual editor
+  const [activePage, setActivePage] = useState<VisualPageId>("home");
+  const [isEditMode, setIsEditMode] = useState(true);
+  const [isPending, startTransition] = useTransition();
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+
+  // Pages & Navigation synchronization with Supabase
+  const [pages, setPages] = useState<SchoolPageConfig[]>(initialPages);
+
+  // Restore Elements Drawer / Modal
+  const [isRestoreOpen, setIsRestoreOpen] = useState(false);
+  const [deletedTrash, setDeletedTrash] = useState<DeletedItemTracker[]>([]);
+
+  // Photo Upload State
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadSuccess, setUploadSuccess] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // School Identity state
+  const [schoolInfo, setSchoolInfo] = useState({
+    name: initialSettings?.schoolName || tenant.name,
+    motto: initialSettings?.tagline || tenant.motto || "Excellence in Learning & Character",
+    phone: initialSettings?.contactPhone || tenant.phone || "+1 (555) 234-5678",
+    email: initialSettings?.contactEmail || tenant.email || "admissions@school.edu",
+    address: initialSettings?.contactAddress || tenant.address || "1200 Academy Blvd, Suite 100",
+  });
+
+  // Page Heros
+  const [pageHeros, setPageHeros] = useState<Record<VisualPageId, { title: string; subtitle: string }>>({
+    home: {
+      title: initialHeroSlides[0]?.title || "Nurturing Minds, Inspiring Futures",
+      subtitle: initialHeroSlides[0]?.subtitle || "A welcoming learning community where academic growth, character development, and global citizenship come together.",
+    },
+    about: {
+      title: "Inspiring Growth, Leadership & Global Vision",
+      subtitle: `Founded on the principles of academic rigor, character building, and inclusive leadership, ${tenant.name} prepares students for world-class universities and meaningful lives.`,
+    },
+    academics: {
+      title: "Comprehensive Curriculum & Academic Pathways",
+      subtitle: "From inquiry-led primary foundations to AP, Cambridge IGCSE, and IB Diploma rigor, our academic structure empowers independent critical thinkers.",
+    },
+    faculty: {
+      title: "Our Distinguished Faculty & Leadership",
+      subtitle: "Meet the passionate educators and mentors who bring scholarship, compassion, and innovation to our classrooms every day.",
+    },
+    facilities: {
+      title: "World-Class Campus & State-of-the-Art Labs",
+      subtitle: "Designed to inspire discovery, athleticism, creativity, and collaborative learning across all age levels.",
+    },
+    gallery: {
+      title: "Campus Life & Community in Pictures",
+      subtitle: "Glimpses of daily life, sporting championships, performing arts productions, and milestone celebrations at our school.",
+    },
+    news: {
+      title: "School News, Bulletins & Announcements",
+      subtitle: "Stay updated with recent academic achievements, student notices, and campus initiatives.",
+    },
+    contact: {
+      title: "Get in Touch With Our Admissions Office",
+      subtitle: "We welcome family inquiries, campus tour requests, and questions regarding enrollment.",
+    },
+    admissions: {
+      title: "Join Our Learning Community for 2026–27",
+      subtitle: "Our rolling admissions process is designed to be welcoming, transparent, and comprehensive for prospective families.",
+    },
+  });
+
+  // Hero state
+  const [heroSlide, setHeroSlide] = useState(
+    initialHeroSlides[0] || {
+      id: "hero-1",
+      title: pageHeros.home.title,
+      subtitle: pageHeros.home.subtitle,
+      imageUrl: "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=1600&auto=format&fit=crop&q=80",
+      ctaLabel: "Apply for Admission",
+      ctaUrl: "/admissions",
+    }
+  );
+
+  // Sections enabled/disabled
+  const [sections, setSections] = useState(initialSections);
+
+  // Key Numbers & Stats
+  const [stats, setStats] = useState(
+    initialStats.length > 0
+      ? initialStats.map((s, idx) => ({
+          id: s.id || `stat-${idx}`,
+          value: s.value || s.number || "100+",
+          label: s.label || "Achievement Metric",
+        }))
+      : [
+          { id: "stat-1", value: "25+", label: "Years of Excellence" },
+          { id: "stat-2", value: "1,200+", label: "Students Enrolled" },
+          { id: "stat-3", value: "100%", label: "University Placement" },
+          { id: "stat-4", value: "15:1", label: "Student–Teacher Ratio" },
+          { id: "stat-5", value: "35+", label: "Nationalities" },
+          { id: "stat-6", value: "40+", label: "Clubs & Activities" },
+        ]
+  );
+
+  // Welcome / Principal Message Content
+  const [welcomeContent, setWelcomeContent] = useState({
+    title: "A Message from Our Principal",
+    subtitle: "From the Office of the Principal",
+    body: "At our school, we believe every student possesses unique potential waiting to be ignited. Our holistic educational curriculum pairs rigorous international academic frameworks with athletics, creative arts, and ethical leadership development.",
+    authorName: "Dr. Eleanor Vance",
+    authorTitle: "Head of School & Principal",
+    imageUrl: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=800&auto=format&fit=crop&q=80",
+  });
+
+  // Core Values (About Page)
+  const [coreValues, setCoreValues] = useState([
+    {
+      id: "val-1",
+      title: "Pursuit of Academic Excellence",
+      description: "We set ambitious academic goals for every student and provide the personalized mentorship and tools needed to achieve them.",
+    },
+    {
+      id: "val-2",
+      title: "Integrity, Respect & Moral Courage",
+      description: "Honesty, empathy, and mutual respect form the foundation of our campus community in every classroom and playing field.",
+    },
+    {
+      id: "val-3",
+      title: "Innovation & Inquiry-Based Learning",
+      description: "We foster curiosity, critical problem solving, and technological literacy to prepare students for an evolving global landscape.",
+    },
+    {
+      id: "val-4",
+      title: "Compassion, Service & Ethical Leadership",
+      description: "Students participate actively in environmental stewardship, volunteerism, and social responsibility initiatives.",
+    },
+  ]);
+
+  // Academic Programs / Grade Divisions
+  const [academicDivisions, setAcademicDivisions] = useState([
+    {
+      id: "div-1",
+      division: "Primary Years Programme",
+      grades: "Grades 1 – 5",
+      ageRange: "Ages 6 – 11",
+      focus: "Foundations of Literacy, STEM & Inquiry",
+      description: "Child-centered, experiential learning that develops fundamental numeracy, reading fluency, and curiosity.",
+    },
+    {
+      id: "div-2",
+      division: "Middle School Programme",
+      grades: "Grades 6 – 8",
+      ageRange: "Ages 11 – 14",
+      focus: "Critical Thinking, Exploratory Labs & Languages",
+      description: "Deepening conceptual understanding across sciences, world literature, mathematics, and the creative arts.",
+    },
+    {
+      id: "div-3",
+      division: "High School & Pre-University",
+      grades: "Grades 9 – 12",
+      ageRange: "Ages 14 – 18",
+      focus: "Advanced Placement, Cambridge & IB Diploma",
+      description: "Rigorous university-preparatory coursework, independent research extended essays, and portfolio development.",
+    },
+  ]);
+
+  // Faculty Members
+  const [teachers, setTeachers] = useState(
+    initialTeachers.length > 0
+      ? initialTeachers.map((t, idx) => ({
+          id: t.id || `tea-${idx}`,
+          name: t.name,
+          role: t.role || "Faculty Member",
+          department: t.department || "Humanities",
+          education: t.education || "M.Ed. Curriculum & Instruction",
+          bio: t.bio || "Dedicated educator with over a decade of teaching and mentoring experience.",
+          image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=800&auto=format&fit=crop&q=80",
+        }))
+      : [
+          {
+            id: "tea-1",
+            name: "Dr. Margaret Whitfield",
+            role: "Principal & Head of School",
+            department: "Leadership",
+            education: "Ed.D. Educational Leadership — Columbia University",
+            bio: "Twenty years of international school leadership experience with a dedication to student welfare.",
+            image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=800&auto=format&fit=crop&q=80",
+          },
+          {
+            id: "tea-2",
+            name: "Prof. Arthur Pendelton",
+            role: "Head of Science & Robotics",
+            department: "STEM",
+            education: "M.Sc. Physics — Oxford University",
+            bio: "Mentors our national Olympiad robotics team and coordinates experimental science fairs.",
+            image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80",
+          },
+          {
+            id: "tea-3",
+            name: "Sarah Al-Mansoor",
+            role: "Dean of Humanities & Literature",
+            department: "Humanities",
+            education: "M.A. English Literature — Cambridge University",
+            bio: "Passionate about world literature, debate club guidance, and creative writing publications.",
+            image: "https://images.unsplash.com/photo-1580894732444-8ecded7900cd?w=800&auto=format&fit=crop&q=80",
+          },
+        ]
+  );
+
+  // Gallery Photos
+  const [galleryImages, setGalleryImages] = useState(
+    initialGalleryImages.length > 0
+      ? initialGalleryImages.map((g, idx) => ({
+          id: g.id || `pho-${idx}`,
+          src: g.src || "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=800&auto=format&fit=crop&q=80",
+          caption: g.caption || "Campus Activity",
+          category: g.category || "Campus Life",
+        }))
+      : [
+          { id: "pho-1", src: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=800&auto=format&fit=crop&q=80", caption: "Students collaborating in library", category: "Academics" },
+          { id: "pho-2", src: "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=800&auto=format&fit=crop&q=80", caption: "Science Robotics Fair demonstration", category: "STEM" },
+          { id: "pho-3", src: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?w=800&auto=format&fit=crop&q=80", caption: "Interschool Swimming Championship", category: "Athletics" },
+          { id: "pho-4", src: "https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=800&auto=format&fit=crop&q=80", caption: "Annual Autumn Drama Festival", category: "Arts" },
+        ]
+  );
+
+  // Admissions Steps
+  const [admissionsSteps, setAdmissionsSteps] = useState([
+    { id: "step-1", stepNum: "01", title: "Submit Online Inquiry", desc: "Complete our quick inquiry form with basic student details and previous transcripts." },
+    { id: "step-2", stepNum: "02", title: "Campus Tour & Meet the Dean", desc: "Experience our campus facilities first-hand and attend an informal counselor orientation." },
+    { id: "step-3", stepNum: "03", title: "Assessment & Interactive Session", desc: "An age-appropriate evaluation in language, numeracy, and student inquiry." },
+    { id: "step-4", stepNum: "04", title: "Formal Acceptance & Enrollment", desc: "Receive your enrollment offer package and complete registration with our registrar." },
+  ]);
+
+  // Announcements
+  const [announcements, setAnnouncements] = useState(
+    initialAnnouncements.length > 0
+      ? initialAnnouncements.map((a, idx) => ({
+          id: a.id || `ann-${idx}`,
+          title: a.title,
+          category: a.category || "Academic",
+          summary: a.summary,
+          date: a.date || "Aug 2026",
+          image: a.image || "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=800&auto=format&fit=crop&q=80",
+        }))
+      : [
+          {
+            id: "ann-1",
+            title: "Students Achieve Top Ranks in National Merit Scholarship",
+            category: "Academic",
+            summary: "Fifteen of our graduating seniors have been named semi-finalists in the 2026 National Merit Scholarship program, placing them in the top 1% nationwide.",
+            date: "Aug 05, 2026",
+            image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=800&auto=format&fit=crop&q=80",
+          },
+          {
+            id: "ann-2",
+            title: "Annual Campus Science & Tech Fair — Registration Opens Aug 15",
+            category: "Science & STEM",
+            summary: "Individual and team projects in environmental engineering, robotics, and software development are welcome. Grand prizes include college-level lab sponsorships.",
+            date: "Aug 02, 2026",
+            image: "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=800&auto=format&fit=crop&q=80",
+          },
+          {
+            id: "ann-3",
+            title: "Eco-Ambassadors Launch Biodiversity Audit of Campus Grounds",
+            category: "Community",
+            summary: "Our student-led environmental club begins a semester-long survey of native flora and fauna to inform sustainable landscaping policies.",
+            date: "Jul 28, 2026",
+            image: "https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800&auto=format&fit=crop&q=80",
+          },
+        ]
+  );
+
+  // Events Calendar
+  const [events, setEvents] = useState(
+    initialEvents.length > 0
+      ? initialEvents.map((e, idx) => ({
+          id: e.id || `ev-${idx}`,
+          title: e.title,
+          day: e.day || "15",
+          month: e.month || "AUG",
+          time: e.time || e.startTime || "09:00 AM – 12:00 PM",
+          venue: e.venue || "Main Auditorium",
+        }))
+      : [
+          { id: "ev-1", title: "Parent–Teacher Orientation", day: "12", month: "AUG", time: "09:00 AM – 12:00 PM", venue: "Main Auditorium" },
+          { id: "ev-2", title: "Inter-School Sports Gala", day: "25", month: "AUG", time: "08:00 AM – 04:00 PM", venue: "Sports Complex" },
+          { id: "ev-3", title: "Autumn Music & Drama Festival", day: "07", month: "SEP", time: "06:30 PM – 09:30 PM", venue: "Fine Arts Center" },
+        ]
+  );
+
+  // Facilities
+  const [facilities, setFacilities] = useState(
+    initialFacilities.length > 0
+      ? initialFacilities.map((f, idx) => ({
+          id: f.id || `fac-${idx}`,
+          title: f.title,
+          description: f.description,
+          image: f.mainImage || f.image || "https://images.unsplash.com/photo-1562774053-701939374585?w=800&auto=format&fit=crop&q=80",
+        }))
+      : [
+          {
+            id: "fac-1",
+            title: "STEM & Robotics Innovation Lab",
+            description: "3D printers, automated electronics benches, and Arduino stations for hands-on engineering projects.",
+            image: "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80",
+          },
+          {
+            id: "fac-2",
+            title: "Digital Research Library & Media Suite",
+            description: "Over 35,000 volumes plus high-speed computer terminals, private study pods, and multimedia collaboration zones.",
+            image: "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?w=800&auto=format&fit=crop&q=80",
+          },
+          {
+            id: "fac-3",
+            title: "Olympic Aquatic Center",
+            description: "A heated 10-lane semi-olympic swimming pool with diving boards, spectator seating, and safety surveillance.",
+            image: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?w=800&auto=format&fit=crop&q=80",
+          },
+          {
+            id: "fac-4",
+            title: "Performing Arts Auditorium",
+            description: "A 600-seat theater with professional lighting rigs, digital sound mixing, and backstage dressing suites.",
+            image: "https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=800&auto=format&fit=crop&q=80",
+          },
+        ]
+  );
+
+  // Modal State
+  const [activeModal, setActiveModal] = useState<{
+    type: "text" | "stat" | "image" | "teacher" | "gallery" | "announcement" | "event" | "facility" | "school_info" | "page_hero" | "value_card" | "division_card" | "step_card";
+    target: string;
+    label: string;
+    val1: string;
+    val2?: string;
+    val3?: string;
+  } | null>(null);
+
+  const [inputVal1, setInputVal1] = useState("");
+  const [inputVal2, setInputVal2] = useState("");
+  const [inputVal3, setInputVal3] = useState("");
+
+  const flashSaved = (msg = "Changes saved to website!") => {
+    setSaveNotice(msg);
+    setTimeout(() => setSaveNotice(null), 3500);
+  };
+
+  const openEditor = (
+    type: "text" | "stat" | "image" | "teacher" | "gallery" | "announcement" | "event" | "facility" | "school_info" | "page_hero" | "value_card" | "division_card" | "step_card",
+    target: string,
+    label: string,
+    val1: string,
+    val2 = "",
+    val3 = ""
+  ) => {
+    if (!isEditMode) return;
+    setActiveModal({ type, target, label, val1, val2, val3 });
+    setInputVal1(val1);
+    setInputVal2(val2);
+    setInputVal3(val3);
+    setUploadSuccess(false);
+  };
+
+  // Handle Photo File Upload
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    setUploadSuccess(false);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await uploadVisualEditorImage(formData);
+
+      if (res.ok && res.data?.url) {
+        setInputVal1(res.data.url);
+        setUploadSuccess(true);
+        flashSaved("Photo uploaded successfully!");
+      } else {
+        alert(res.error || "Failed to upload photo. Please verify connection.");
+      }
+    } catch (err: any) {
+      alert(err.message || "Photo upload failed.");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleSaveModal = () => {
+    if (!activeModal) return;
+
+    startTransition(async () => {
+      // 1. Page Hero titles & subtitles
+      if (activeModal.type === "page_hero") {
+        setPageHeros((prev) => ({
+          ...prev,
+          [activePage]: { title: inputVal1, subtitle: inputVal2 },
+        }));
+        if (activePage === "home") {
+          setHeroSlide((prev) => ({ ...prev, title: inputVal1, subtitle: inputVal2 }));
+          await saveInlineHero({ id: heroSlide.id, title: inputVal1, subtitle: inputVal2 });
+        } else {
+          await saveInlinePageHero({ page_key: activePage, hero_title: inputVal1, hero_description: inputVal2 });
+        }
+        flashSaved(`${activePage.toUpperCase()} page headline saved!`);
+      }
+
+      // 2. School Identity
+      if (activeModal.type === "school_info") {
+        setSchoolInfo((prev) => ({
+          ...prev,
+          name: inputVal1,
+          motto: inputVal2,
+          phone: inputVal3 || prev.phone,
+        }));
+        await saveInlineSchoolInfo({ name: inputVal1, motto: inputVal2, phone: inputVal3 });
+        flashSaved("School identity updated!");
+      }
+
+      // 3. Stats
+      if (activeModal.type === "stat") {
+        const statId = activeModal.target;
+        if (statId === "new") {
+          const res = await saveInlineStat({ value: inputVal1, label: inputVal2, sort_order: stats.length + 1 });
+          setStats((prev) => [...prev, { id: res.data?.id || `new-${Date.now()}`, value: inputVal1, label: inputVal2 }]);
+          flashSaved("Added new statistic!");
+        } else {
+          await saveInlineStat({ id: statId, value: inputVal1, label: inputVal2 });
+          setStats((prev) => prev.map((s) => (s.id === statId ? { ...s, value: inputVal1, label: inputVal2 } : s)));
+          flashSaved("Statistic updated!");
+        }
+      }
+
+      // 4. Hero Banner Slide
+      if (activeModal.target === "hero_image") {
+        setHeroSlide((prev) => ({ ...prev, imageUrl: inputVal1 }));
+        await saveInlineHero({ id: heroSlide.id, title: heroSlide.title, image_url: inputVal1 });
+        flashSaved("Hero photo updated!");
+      }
+      if (activeModal.target === "hero_btn") {
+        setHeroSlide((prev) => ({ ...prev, ctaLabel: inputVal1, ctaUrl: inputVal2 }));
+        await saveInlineHero({ id: heroSlide.id, title: heroSlide.title, cta_label: inputVal1, cta_url: inputVal2 });
+        flashSaved("Hero button updated!");
+      }
+
+      // 5. Welcome Content
+      if (activeModal.target === "welcome_title") {
+        setWelcomeContent((prev) => ({ ...prev, title: inputVal1 }));
+        await saveInlineContent({ section_key: "principal", title: inputVal1, body: welcomeContent.body });
+        flashSaved("Welcome title saved!");
+      }
+      if (activeModal.target === "welcome_body") {
+        setWelcomeContent((prev) => ({ ...prev, body: inputVal1 }));
+        await saveInlineContent({ section_key: "principal", title: welcomeContent.title, body: inputVal1 });
+        flashSaved("Welcome letter saved!");
+      }
+      if (activeModal.target === "welcome_author") {
+        setWelcomeContent((prev) => ({ ...prev, authorName: inputVal1, authorTitle: inputVal2 }));
+        flashSaved("Principal designation saved!");
+      }
+      if (activeModal.target === "welcome_image") {
+        setWelcomeContent((prev) => ({ ...prev, imageUrl: inputVal1 }));
+        await saveInlineContent({ section_key: "principal", title: welcomeContent.title, image_url: inputVal1 });
+        flashSaved("Principal photo saved!");
+      }
+
+      // 6. Values (About Page)
+      if (activeModal.type === "value_card") {
+        const id = activeModal.target;
+        if (id === "new") {
+          setCoreValues((prev) => [...prev, { id: `val-${Date.now()}`, title: inputVal1, description: inputVal2 }]);
+          flashSaved("Added new core value!");
+        } else {
+          setCoreValues((prev) => prev.map((v) => (v.id === id ? { ...v, title: inputVal1, description: inputVal2 } : v)));
+          flashSaved("Core value saved!");
+        }
+      }
+
+      // 7. Academic Programs
+      if (activeModal.type === "division_card") {
+        const id = activeModal.target;
+        if (id === "new") {
+          setAcademicDivisions((prev) => [
+            ...prev,
+            { id: `div-${Date.now()}`, division: inputVal1, grades: inputVal2, ageRange: "All Ages", focus: inputVal3 || "Academic Specialization", description: inputVal3 },
+          ]);
+          flashSaved("Added new academic programme!");
+        } else {
+          setAcademicDivisions((prev) =>
+            prev.map((d) => (d.id === id ? { ...d, division: inputVal1, grades: inputVal2, focus: inputVal3, description: inputVal3 } : d))
+          );
+          flashSaved("Academic programme saved!");
+        }
+      }
+
+      // 8. Teachers (Faculty Page)
+      if (activeModal.type === "teacher") {
+        const id = activeModal.target;
+        if (id === "new") {
+          const res = await saveInlineTeacher({ name: inputVal1, role: inputVal2, qualifications: inputVal3 });
+          setTeachers((prev) => [
+            ...prev,
+            {
+              id: res.data?.id || `tea-${Date.now()}`,
+              name: inputVal1,
+              role: inputVal2 || "Faculty Member",
+              department: "Academics",
+              education: inputVal3 || "M.Ed. Educational Leadership",
+              bio: "Dedicated faculty mentor committed to academic excellence.",
+              image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=800&auto=format&fit=crop&q=80",
+            },
+          ]);
+          flashSaved("Added new faculty member!");
+        } else {
+          await saveInlineTeacher({ id, name: inputVal1, role: inputVal2, qualifications: inputVal3 });
+          setTeachers((prev) => prev.map((t) => (t.id === id ? { ...t, name: inputVal1, role: inputVal2, education: inputVal3 } : t)));
+          flashSaved("Faculty details saved!");
+        }
+      }
+
+      // 9. Facilities
+      if (activeModal.type === "facility") {
+        const id = activeModal.target;
+        if (id === "new") {
+          const res = await saveInlineFacility({ title: inputVal1, description: inputVal2, image_url: inputVal3 });
+          setFacilities((prev) => [
+            ...prev,
+            { id: res.data?.id || `fac-${Date.now()}`, title: inputVal1, description: inputVal2, image: inputVal3 || "https://images.unsplash.com/photo-1562774053-701939374585?w=800&auto=format&fit=crop&q=80" },
+          ]);
+          flashSaved("Added new campus facility!");
+        } else {
+          await saveInlineFacility({ id, title: inputVal1, description: inputVal2, image_url: inputVal3 });
+          setFacilities((prev) => prev.map((f) => (f.id === id ? { ...f, title: inputVal1, description: inputVal2, image: inputVal3 || f.image } : f)));
+          flashSaved("Facility saved!");
+        }
+      }
+
+      // 10. Gallery Photos
+      if (activeModal.type === "gallery") {
+        const id = activeModal.target;
+        if (id === "new") {
+          const res = await saveInlineGalleryPhoto({ title: inputVal1, image_url: inputVal2, category: inputVal3 });
+          setGalleryImages((prev) => [
+            ...prev,
+            { id: res.data?.id || `pho-${Date.now()}`, caption: inputVal1, src: inputVal2, category: inputVal3 || "Campus" },
+          ]);
+          flashSaved("Added photo to gallery!");
+        } else {
+          await saveInlineGalleryPhoto({ id, title: inputVal1, image_url: inputVal2, category: inputVal3 });
+          setGalleryImages((prev) => prev.map((g) => (g.id === id ? { ...g, caption: inputVal1, src: inputVal2, category: inputVal3 } : g)));
+          flashSaved("Photo saved!");
+        }
+      }
+
+      // 11. Announcements
+      if (activeModal.type === "announcement") {
+        const id = activeModal.target;
+        if (id === "new") {
+          const res = await saveInlineAnnouncement({ title: inputVal1, category: inputVal2, summary: inputVal3 });
+          setAnnouncements((prev) => [
+            { id: res.data?.id || `ann-${Date.now()}`, title: inputVal1, category: inputVal2 || "Academic", summary: inputVal3, date: "Today", image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=800&auto=format&fit=crop&q=80" },
+            ...prev,
+          ]);
+          flashSaved("Published announcement!");
+        } else {
+          await saveInlineAnnouncement({ id, title: inputVal1, category: inputVal2, summary: inputVal3 });
+          setAnnouncements((prev) => prev.map((a) => (a.id === id ? { ...a, title: inputVal1, category: inputVal2, summary: inputVal3 } : a)));
+          flashSaved("Announcement saved!");
+        }
+      }
+
+      // 12. Admissions Step
+      if (activeModal.type === "step_card") {
+        const id = activeModal.target;
+        setAdmissionsSteps((prev) => prev.map((s) => (s.id === id ? { ...s, title: inputVal1, desc: inputVal2 } : s)));
+        flashSaved("Admission step updated!");
+      }
+
+      setActiveModal(null);
+    });
+  };
+
+  // Toggle Page Visibility from Visual Editor (Links directly to Supabase school_pages)
+  const handleTogglePageVisibility = (pageKey: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const targetPage = pages.find((p) => p.pageKey === pageKey);
+    const nextState = targetPage ? !targetPage.isEnabled : false;
+
+    startTransition(async () => {
+      await togglePageEnabled(pageKey, nextState);
+      await togglePageInNav(pageKey, nextState);
+
+      setPages((prev) =>
+        prev.map((p) => (p.pageKey === pageKey ? { ...p, isEnabled: nextState, isInNav: nextState } : p))
+      );
+
+      if (!nextState) {
+        setDeletedTrash((prev) => [
+          ...prev,
+          {
+            id: pageKey,
+            type: "page",
+            title: targetPage?.title || pageKey,
+            subtitle: `Page (${pageKey}) hidden from website`,
+          },
+        ]);
+        flashSaved(`Page '${targetPage?.navLabel || pageKey}' hidden from website navigation.`);
+      } else {
+        flashSaved(`Page '${targetPage?.navLabel || pageKey}' restored to website navigation.`);
+      }
+    });
+  };
+
+  // Delete Handlers with Undo/Restore Tracking
+  const handleDeleteItem = (type: "stat" | "teacher" | "facility" | "gallery" | "announcement" | "value" | "division", id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirm("Are you sure you want to remove this item? (You can restore it anytime from the top dock)")) return;
+
+    startTransition(async () => {
+      if (type === "stat") {
+        const found = stats.find((s) => s.id === id);
+        await deleteInlineStat(id);
+        setStats((prev) => prev.filter((s) => s.id !== id));
+        if (found) {
+          setDeletedTrash((prev) => [
+            ...prev,
+            { id, type: "stat", title: `${found.value} - ${found.label}`, subtitle: "Metric", data: found },
+          ]);
+        }
+        flashSaved("Statistic removed (Available in Restore Drawer)!");
+      } else if (type === "teacher") {
+        const found = teachers.find((t) => t.id === id);
+        await deleteInlineTeacher(id);
+        setTeachers((prev) => prev.filter((t) => t.id !== id));
+        if (found) {
+          setDeletedTrash((prev) => [
+            ...prev,
+            { id, type: "teacher", title: found.name, subtitle: found.role, data: found },
+          ]);
+        }
+        flashSaved("Faculty member removed (Available in Restore Drawer)!");
+      } else if (type === "facility") {
+        const found = facilities.find((f) => f.id === id);
+        await deleteInlineFacility(id);
+        setFacilities((prev) => prev.filter((f) => f.id !== id));
+        if (found) {
+          setDeletedTrash((prev) => [
+            ...prev,
+            { id, type: "facility", title: found.title, subtitle: "Campus Facility", data: found },
+          ]);
+        }
+        flashSaved("Facility removed (Available in Restore Drawer)!");
+      } else if (type === "gallery") {
+        const found = galleryImages.find((g) => g.id === id);
+        await deleteInlineGalleryPhoto(id);
+        setGalleryImages((prev) => prev.filter((g) => g.id !== id));
+        if (found) {
+          setDeletedTrash((prev) => [
+            ...prev,
+            { id, type: "gallery", title: found.caption || "Photo", subtitle: "Gallery Image", data: found },
+          ]);
+        }
+        flashSaved("Photo removed (Available in Restore Drawer)!");
+      } else if (type === "announcement") {
+        const found = announcements.find((a) => a.id === id);
+        await deleteInlineAnnouncement(id);
+        setAnnouncements((prev) => prev.filter((a) => a.id !== id));
+        if (found) {
+          setDeletedTrash((prev) => [
+            ...prev,
+            { id, type: "announcement", title: found.title, subtitle: found.category, data: found },
+          ]);
+        }
+        flashSaved("Announcement removed (Available in Restore Drawer)!");
+      } else if (type === "value") {
+        const found = coreValues.find((v) => v.id === id);
+        setCoreValues((prev) => prev.filter((v) => v.id !== id));
+        if (found) {
+          setDeletedTrash((prev) => [
+            ...prev,
+            { id, type: "value", title: found.title, subtitle: "Core Value", data: found },
+          ]);
+        }
+        flashSaved("Core value removed!");
+      }
+    });
+  };
+
+  // Restore Handler: Brings any deleted or hidden element back to the page!
+  const handleRestoreItem = (item: DeletedItemTracker) => {
+    startTransition(async () => {
+      await restoreDeletedItem({ type: item.type as any, idOrKey: item.id });
+
+      if (item.type === "page") {
+        await togglePageEnabled(item.id, true);
+        await togglePageInNav(item.id, true);
+        setPages((prev) =>
+          prev.map((p) => (p.pageKey === item.id ? { ...p, isEnabled: true, isInNav: true } : p))
+        );
+        flashSaved(`Restored page '${item.title}' to navigation!`);
+      } else if (item.type === "stat" && item.data) {
+        await saveInlineStat({ value: item.data.value, label: item.data.label });
+        setStats((prev) => [...prev, item.data]);
+        flashSaved(`Restored metric '${item.title}' to page!`);
+      } else if (item.type === "teacher" && item.data) {
+        await saveInlineTeacher({ name: item.data.name, role: item.data.role, qualifications: item.data.education });
+        setTeachers((prev) => [...prev, item.data]);
+        flashSaved(`Restored faculty '${item.title}'!`);
+      } else if (item.type === "facility" && item.data) {
+        await saveInlineFacility({ title: item.data.title, description: item.data.description, image_url: item.data.image });
+        setFacilities((prev) => [...prev, item.data]);
+        flashSaved(`Restored facility '${item.title}'!`);
+      } else if (item.type === "announcement" && item.data) {
+        await saveInlineAnnouncement({ title: item.data.title, category: item.data.category, summary: item.data.summary });
+        setAnnouncements((prev) => [...prev, item.data]);
+        flashSaved(`Restored announcement '${item.title}'!`);
+      } else if (item.type === "value" && item.data) {
+        setCoreValues((prev) => [...prev, item.data]);
+        flashSaved(`Restored core value '${item.title}'!`);
+      }
+
+      setDeletedTrash((prev) => prev.filter((i) => i.id !== item.id));
+    });
+  };
+
+  // Standard fallback pages if pages table is empty
+  const defaultPageOrder: Array<{ id: VisualPageId; label: string }> = [
+    { id: "home", label: "Home" },
+    { id: "about", label: "About Us" },
+    { id: "academics", label: "Academics" },
+    { id: "faculty", label: "Faculty & Staff" },
+    { id: "facilities", label: "Facilities" },
+    { id: "gallery", label: "Photo Gallery" },
+    { id: "news", label: "News & Bulletins" },
+    { id: "contact", label: "Contact Us" },
+    { id: "admissions", label: "Admissions" },
+  ];
+
+  // Dynamic Navigation: Filters by enabled status from Supabase school_pages!
+  // If a page is disabled or hidden in the normal editor (/admin/pages), it disappears from here too!
+  const visibleNavPages = defaultPageOrder.filter((p) => {
+    if (p.id === "home") return true; // Home is always visible
+    const match = pages.find((dbP) => dbP.pageKey === p.id);
+    if (!match) return true; // default enabled
+    return match.isEnabled !== false && match.isInNav !== false;
+  });
+
+  // Calculate hidden items count for badge
+  const hiddenPagesCount = pages.filter((p) => p.isEnabled === false || p.isInNav === false).length;
+  const totalHiddenCount = deletedTrash.length + hiddenPagesCount;
+
+  return (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-200">
+      {/* ────────────────────────────────────────────────────────── */}
+      {/* 1. FLOATING LIVE VISUAL BUILDER TOP DOCK                   */}
+      {/* ────────────────────────────────────────────────────────── */}
+      <header className="sticky top-0 z-50 bg-slate-900/95 backdrop-blur-md border-b border-amber-500/30 text-white shadow-2xl px-4 py-2.5">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          {/* Left: Branding & Page Switcher */}
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow-md">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-extrabold text-sm text-white">{schoolInfo.name}</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 uppercase tracking-widest shadow-sm">
+                  Live Visual Editor
+                </span>
+              </div>
+              <p className="text-[11px] text-amber-300/80">
+                Viewing: <span className="font-bold text-white uppercase">{activePage}</span> page • Click any element to edit
+              </p>
+            </div>
+
+            {/* Quick Page Jump Selector */}
+            <div className="ml-2 hidden sm:flex items-center rounded-xl bg-slate-800 p-1 border border-slate-700">
+              <span className="text-[10px] font-bold text-slate-400 px-2 uppercase">Page:</span>
+              <select
+                value={activePage}
+                onChange={(e) => setActivePage(e.target.value as VisualPageId)}
+                className="bg-slate-900 text-white text-xs font-bold rounded-lg px-2.5 py-1 border-0 focus:ring-1 focus:ring-amber-500 cursor-pointer"
+              >
+                {visibleNavPages.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Center: Save Notification */}
+          {saveNotice && (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold animate-pulse">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{saveNotice}</span>
+            </div>
+          )}
+
+          {/* Right: Actions */}
+          <div className="flex items-center gap-2.5">
+            {/* Restore Elements Button */}
+            <button
+              type="button"
+              onClick={() => setIsRestoreOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 text-xs font-bold transition-colors"
+              title="View and restore deleted or hidden elements"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Restore Elements</span>
+              {totalHiddenCount > 0 && (
+                <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black">
+                  {totalHiddenCount}
+                </span>
+              )}
+            </button>
+
+            {/* Edit / Preview Toggle */}
+            <div className="flex rounded-xl bg-slate-800 p-1 border border-slate-700">
+              <button
+                type="button"
+                onClick={() => setIsEditMode(true)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  isEditMode ? "bg-amber-500 text-slate-950 shadow-md" : "text-slate-400 hover:text-white"
+                }`}
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Edit Mode</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsEditMode(false)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  !isEditMode ? "bg-white text-slate-950 shadow-md" : "text-slate-400 hover:text-white"
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>Preview Mode</span>
+              </button>
+            </div>
+
+            {/* Contextual Quick Add Button */}
+            {isEditMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (activePage === "home") openEditor("stat", "new", "Add New Statistic", "100%", "Custom Metric");
+                  else if (activePage === "about") openEditor("value_card", "new", "Add Core Value", "Inspiring Leadership", "Fostering collaboration and social responsibility.");
+                  else if (activePage === "academics") openEditor("division_card", "new", "Add Academic Division", "Specialist Honours Programme", "Grades 11 – 12", "Intensive university preparation");
+                  else if (activePage === "faculty") openEditor("teacher", "new", "Add Faculty Member", "Dr. Jane Doe", "Senior Lecturer", "Ph.D. Education");
+                  else if (activePage === "facilities") openEditor("facility", "new", "Add Campus Facility", "Multimedia Studio", "Equipped for podcasting and digital broadcasting.");
+                  else if (activePage === "gallery") openEditor("gallery", "new", "Add Photo to Gallery", "Campus Science Fair", "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=800&auto=format&fit=crop&q=80", "STEM");
+                  else if (activePage === "news") openEditor("announcement", "new", "Publish Announcement", "Campus Event", "Academic", "Announcement summary");
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 text-xs font-bold transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>+ Add Item</span>
+              </button>
+            )}
+
+            {/* Exit to Classic Admin */}
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors border border-slate-700"
+            >
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              <span>Classic Admin</span>
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      {/* ────────────────────────────────────────────────────────── */}
+      {/* 2. LIVE WEBSITE HEADER / NAVBAR (SYNCED WITH SCHOOL_PAGES) */}
+      {/* ────────────────────────────────────────────────────────── */}
+      <nav className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-4 sticky top-[57px] z-40 shadow-sm">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          {/* Logo & School Name */}
+          <div
+            onClick={() =>
+              openEditor(
+                "school_info",
+                "identity",
+                "Edit School Name, Motto & Contact",
+                schoolInfo.name,
+                schoolInfo.motto,
+                schoolInfo.phone
+              )
+            }
+            className={`flex items-center gap-3 p-1.5 rounded-2xl cursor-pointer ${
+              isEditMode ? "hover:ring-2 hover:ring-amber-500/80 group" : ""
+            }`}
+          >
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-white shadow-md text-lg"
+              style={{ backgroundColor: tenant.theme.primaryColor || "#0f172a" }}
+            >
+              <GraduationCap className="w-6 h-6" />
+            </div>
+            <div>
+              <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white block">
+                {schoolInfo.name}
+              </span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 block -mt-0.5">
+                {schoolInfo.motto}
+              </span>
+            </div>
+            {isEditMode && (
+              <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity ml-2">
+                (Click to edit name/motto)
+              </span>
+            )}
+          </div>
+
+          {/* Interactive Navigation Links: Synchronized with Supabase school_pages */}
+          <div className="hidden md:flex items-center gap-4 text-xs font-bold text-slate-600 dark:text-slate-300">
+            {visibleNavPages.map((p) => {
+              if (p.id === "admissions") {
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setActivePage("admissions")}
+                    className="px-4 py-2 rounded-xl text-white font-bold shadow-md cursor-pointer transition-transform hover:scale-105"
+                    style={{ backgroundColor: tenant.theme.accentColor || "#d97706" }}
+                  >
+                    Admissions Open
+                  </button>
+                );
+              }
+
+              const isActive = activePage === p.id;
+              return (
+                <div key={p.id} className="relative group/navItem flex items-center">
+                  <button
+                    type="button"
+                    onClick={() => setActivePage(p.id)}
+                    className={`pb-1 transition-all cursor-pointer ${
+                      isActive
+                        ? "text-amber-600 dark:text-amber-400 border-b-2 border-amber-500 font-extrabold"
+                        : "hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+
+                  {/* Hide Page Quick Button (Only in Edit Mode) */}
+                  {isEditMode && p.id !== "home" && (
+                    <button
+                      type="button"
+                      onClick={(e) => handleTogglePageVisibility(p.id, e)}
+                      className="ml-1 opacity-0 group-hover/navItem:opacity-100 p-0.5 rounded text-slate-400 hover:text-rose-500 transition-opacity"
+                      title={`Hide '${p.label}' from website`}
+                    >
+                      <EyeOff className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </nav>
+
+      {/* ────────────────────────────────────────────────────────── */}
+      {/* 3. DYNAMIC VISUAL CANVAS (BASED ON ACTIVE PAGE)             */}
+      {/* ────────────────────────────────────────────────────────── */}
+
+      {/* ═══════════════════ PAGE: HOME ═══════════════════ */}
+      {activePage === "home" && (
+        <div>
+          {/* Hero Banner */}
+          <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950 text-white py-24 px-6 group">
+            {isEditMode && (
+              <div className="absolute top-4 right-4 z-20 flex items-center gap-1.5 bg-slate-900/90 backdrop-blur border border-amber-500/40 rounded-xl p-1.5 shadow-xl">
+                <span className="text-[10px] font-bold text-amber-400 px-2 uppercase tracking-wider">Hero Banner</span>
+                <button
+                  type="button"
+                  onClick={() => openEditor("image", "hero_image", "Change Banner Photo", heroSlide.imageUrl || "")}
+                  className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-800"
+                  title="Change Background Photo"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            <div
+              className="absolute inset-0 opacity-20 bg-cover bg-center pointer-events-none"
+              style={{ backgroundImage: `url(${heroSlide.imageUrl})` }}
+            />
+
+            <div className="max-w-4xl mx-auto text-center relative z-10 space-y-6">
+              <div
+                onClick={() => openEditor("page_hero", "home_hero", "Edit Main Headline & Subtitle", heroSlide.title, heroSlide.subtitle)}
+                className={`p-2 rounded-2xl transition-all cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80 hover:bg-white/5 relative group/item" : ""}`}
+              >
+                {isEditMode && (
+                  <span className="absolute -top-3 right-4 bg-amber-500 text-slate-950 font-bold text-[10px] px-2 py-0.5 rounded-full shadow opacity-0 group-hover/item:opacity-100 transition-opacity flex items-center gap-1">
+                    <Edit3 className="w-3 h-3" />
+                    <span>Click to edit text</span>
+                  </span>
+                )}
+                <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-tight">
+                  {heroSlide.title}
+                </h1>
+                <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed mt-4">
+                  {heroSlide.subtitle}
+                </p>
+              </div>
+
+              <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
+                <div
+                  onClick={() => openEditor("text", "hero_btn", "Edit Button Label & Link", heroSlide.ctaLabel || "Apply for Admission", heroSlide.ctaUrl || "/admissions")}
+                  className={`p-1.5 rounded-2xl cursor-pointer transition-all ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80 relative" : ""}`}
+                >
+                  <span
+                    className="px-8 py-3.5 rounded-xl font-extrabold text-sm text-slate-950 shadow-xl inline-flex items-center gap-2"
+                    style={{ backgroundColor: tenant.theme.accentColor || "#d97706" }}
+                  >
+                    <span>{heroSlide.ctaLabel || "Apply for Admission"}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Numbers / Statistics */}
+          <section className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-12 px-6">
+            <div className="max-w-7xl mx-auto">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                {stats.map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => openEditor("stat", item.id, "Edit Statistic", item.value, item.label)}
+                    className={`p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center relative transition-all cursor-pointer ${
+                      isEditMode ? "hover:ring-2 hover:ring-amber-500/80 hover:shadow-lg group/stat" : ""
+                    }`}
+                  >
+                    {isEditMode && (
+                      <div className="absolute top-2 right-2 opacity-0 group-hover/stat:opacity-100 transition-opacity">
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteItem("stat", item.id, e)}
+                          className="p-1 rounded bg-rose-500 text-white hover:bg-rose-600"
+                          title="Delete metric (can be restored anytime)"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+                    <span className="text-3xl lg:text-4xl font-black block tracking-tight" style={{ color: tenant.theme.accentColor || "#d97706" }}>
+                      {item.value}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-1 block">
+                      {item.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Principal Welcome Section */}
+          <section className="py-20 px-6 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+              <div className="lg:col-span-5 relative">
+                <div
+                  onClick={() => openEditor("image", "welcome_image", "Change Principal Photo", welcomeContent.imageUrl)}
+                  className={`relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white dark:border-slate-800 cursor-pointer ${
+                    isEditMode ? "hover:ring-4 hover:ring-amber-500 transition-all group/photo" : ""
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={welcomeContent.imageUrl} alt={welcomeContent.authorName} className="w-full h-[400px] object-cover" />
+                  {isEditMode && (
+                    <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover/photo:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-2">
+                      <Camera className="w-5 h-5 text-amber-400" />
+                      <span>Upload or Change Photo</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 space-y-6">
+                <div
+                  onClick={() => openEditor("text", "welcome_title", "Edit Welcome Heading", welcomeContent.title)}
+                  className={`p-2 rounded-2xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80" : ""}`}
+                >
+                  <span className="text-xs uppercase tracking-widest font-extrabold text-amber-600 dark:text-amber-400 block mb-1">
+                    {welcomeContent.subtitle}
+                  </span>
+                  <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white leading-tight">
+                    {welcomeContent.title}
+                  </h2>
+                </div>
+
+                <div
+                  onClick={() => openEditor("text", "welcome_body", "Edit Letter Body Text", welcomeContent.body)}
+                  className={`p-2 rounded-2xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80" : ""}`}
+                >
+                  <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {welcomeContent.body}
+                  </p>
+                </div>
+
+                <div
+                  onClick={() => openEditor("text", "welcome_author", "Edit Author Name & Role", welcomeContent.authorName, welcomeContent.authorTitle)}
+                  className={`p-2 rounded-xl border-l-4 border-amber-500 bg-slate-100 dark:bg-slate-900/60 cursor-pointer ${
+                    isEditMode ? "hover:ring-2 hover:ring-amber-500/80" : ""
+                  }`}
+                >
+                  <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">{welcomeContent.authorName}</h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{welcomeContent.authorTitle}</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ═══════════════════ PAGE: ABOUT US ═══════════════════ */}
+      {activePage === "about" && (
+        <div>
+          {/* About Hero */}
+          <section className="bg-slate-900 text-white py-20 px-6 border-b border-slate-800">
+            <div className="max-w-4xl mx-auto text-center space-y-4">
+              <span className="text-xs uppercase tracking-widest font-extrabold text-amber-500">
+                About Our Institution
+              </span>
+              <div
+                onClick={() => openEditor("page_hero", "about_hero", "Edit About Page Headline", pageHeros.about.title, pageHeros.about.subtitle)}
+                className={`p-3 rounded-2xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500" : ""}`}
+              >
+                <h1 className="text-4xl sm:text-5xl font-black">{pageHeros.about.title}</h1>
+                <p className="text-slate-300 text-base max-w-2xl mx-auto mt-4 leading-relaxed">
+                  {pageHeros.about.subtitle}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Core Values Section */}
+          <section className="py-20 px-6 max-w-7xl mx-auto">
+            <div className="text-center mb-12">
+              <span className="text-xs uppercase tracking-widest font-extrabold text-amber-600 dark:text-amber-400">
+                Ethos & Principles
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white mt-1">
+                Our Foundational Core Values
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {coreValues.map((v) => (
+                <div
+                  key={v.id}
+                  onClick={() => openEditor("value_card", v.id, "Edit Core Value", v.title, v.description)}
+                  className={`p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm cursor-pointer relative group/val transition-all ${
+                    isEditMode ? "hover:ring-2 hover:ring-amber-500 hover:shadow-lg" : ""
+                  }`}
+                >
+                  {isEditMode && (
+                    <div className="absolute top-4 right-4 opacity-0 group-hover/val:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteItem("value", v.id, e)}
+                        className="p-1.5 rounded-lg bg-rose-500 text-white hover:bg-rose-600 text-xs"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                  <h3 className="font-extrabold text-lg text-slate-900 dark:text-white mb-2">{v.title}</h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{v.description}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ═══════════════════ PAGE: ACADEMICS ═══════════════════ */}
+      {activePage === "academics" && (
+        <div>
+          {/* Academics Hero */}
+          <section className="bg-slate-900 text-white py-20 px-6 border-b border-slate-800">
+            <div className="max-w-4xl mx-auto text-center space-y-4">
+              <span className="text-xs uppercase tracking-widest font-extrabold text-amber-500">
+                Curriculum & Pathways
+              </span>
+              <div
+                onClick={() => openEditor("page_hero", "academics_hero", "Edit Academics Headline", pageHeros.academics.title, pageHeros.academics.subtitle)}
+                className={`p-3 rounded-2xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500" : ""}`}
+              >
+                <h1 className="text-4xl sm:text-5xl font-black">{pageHeros.academics.title}</h1>
+                <p className="text-slate-300 text-base max-w-2xl mx-auto mt-4 leading-relaxed">
+                  {pageHeros.academics.subtitle}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Grade Divisions */}
+          <section className="py-20 px-6 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {academicDivisions.map((d) => (
+                <div
+                  key={d.id}
+                  onClick={() => openEditor("division_card", d.id, "Edit Academic Division", d.division, d.grades, d.description)}
+                  className={`p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm cursor-pointer relative group/div transition-all ${
+                    isEditMode ? "hover:ring-2 hover:ring-amber-500 hover:shadow-xl" : ""
+                  }`}
+                >
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center mb-4">
+                    <BookOpen className="w-5 h-5" />
+                  </div>
+                  <span className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider block mb-1">
+                    {d.grades} • {d.ageRange}
+                  </span>
+                  <h3 className="font-black text-xl text-slate-900 dark:text-white mb-2">{d.division}</h3>
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3">{d.focus}</p>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{d.description}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ═══════════════════ PAGE: FACULTY & STAFF ═══════════════════ */}
+      {activePage === "faculty" && (
+        <div>
+          {/* Faculty Hero */}
+          <section className="bg-slate-900 text-white py-20 px-6 border-b border-slate-800">
+            <div className="max-w-4xl mx-auto text-center space-y-4">
+              <span className="text-xs uppercase tracking-widest font-extrabold text-amber-500">
+                Educators & Leadership
+              </span>
+              <div
+                onClick={() => openEditor("page_hero", "faculty_hero", "Edit Faculty Headline", pageHeros.faculty.title, pageHeros.faculty.subtitle)}
+                className={`p-3 rounded-2xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500" : ""}`}
+              >
+                <h1 className="text-4xl sm:text-5xl font-black">{pageHeros.faculty.title}</h1>
+                <p className="text-slate-300 text-base max-w-2xl mx-auto mt-4 leading-relaxed">
+                  {pageHeros.faculty.subtitle}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Faculty Members Grid */}
+          <section className="py-20 px-6 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              {teachers.map((t) => (
+                <div
+                  key={t.id}
+                  onClick={() => openEditor("teacher", t.id, "Edit Faculty Member", t.name, t.role || "Teacher", t.education || "")}
+                  className={`rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm cursor-pointer relative group/tea transition-all ${
+                    isEditMode ? "hover:ring-2 hover:ring-amber-500 hover:shadow-xl" : ""
+                  }`}
+                >
+                  {isEditMode && (
+                    <div className="absolute top-3 right-3 z-20 opacity-0 group-hover/tea:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteItem("teacher", t.id, e)}
+                        className="p-1.5 rounded-lg bg-rose-500 text-white hover:bg-rose-600 text-xs"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={t.image} alt={t.name} className="w-full h-56 object-cover" />
+                  <div className="p-6 space-y-2">
+                    <span className="text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400 tracking-wider">
+                      {t.department}
+                    </span>
+                    <h3 className="font-black text-xl text-slate-900 dark:text-white">{t.name}</h3>
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-300">{t.role}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{t.education}</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed pt-2 border-t border-slate-100 dark:border-slate-800">
+                      {t.bio}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ═══════════════════ PAGE: CAMPUS FACILITIES ═══════════════════ */}
+      {activePage === "facilities" && (
+        <div>
+          {/* Facilities Hero */}
+          <section className="bg-slate-900 text-white py-20 px-6 border-b border-slate-800">
+            <div className="max-w-4xl mx-auto text-center space-y-4">
+              <span className="text-xs uppercase tracking-widest font-extrabold text-amber-500">
+                World-Class Campus
+              </span>
+              <div
+                onClick={() => openEditor("page_hero", "facilities_hero", "Edit Facilities Headline", pageHeros.facilities.title, pageHeros.facilities.subtitle)}
+                className={`p-3 rounded-2xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500" : ""}`}
+              >
+                <h1 className="text-4xl sm:text-5xl font-black">{pageHeros.facilities.title}</h1>
+                <p className="text-slate-300 text-base max-w-2xl mx-auto mt-4 leading-relaxed">
+                  {pageHeros.facilities.subtitle}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Facilities Grid */}
+          <section className="py-20 px-6 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {facilities.map((fac) => (
+                <div
+                  key={fac.id}
+                  onClick={() => openEditor("facility", fac.id, "Edit Campus Facility", fac.title, fac.description, fac.image)}
+                  className={`rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden cursor-pointer relative group/fac transition-all ${
+                    isEditMode ? "hover:ring-2 hover:ring-amber-500 hover:shadow-xl" : ""
+                  }`}
+                >
+                  {isEditMode && (
+                    <div className="absolute top-2 right-2 opacity-0 group-hover/fac:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteItem("facility", fac.id, e)}
+                        className="p-1 rounded bg-rose-500 text-white hover:bg-rose-600 text-xs"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={fac.image} alt={fac.title} className="w-full h-44 object-cover" />
+                  <div className="p-5">
+                    <h4 className="font-extrabold text-sm text-slate-900 dark:text-white mb-1.5">{fac.title}</h4>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                      {fac.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ═══════════════════ PAGE: PHOTO GALLERY ═══════════════════ */}
+      {activePage === "gallery" && (
+        <div>
+          {/* Gallery Hero */}
+          <section className="bg-slate-900 text-white py-20 px-6 border-b border-slate-800">
+            <div className="max-w-4xl mx-auto text-center space-y-4">
+              <span className="text-xs uppercase tracking-widest font-extrabold text-amber-500">
+                Visual Impressions
+              </span>
+              <div
+                onClick={() => openEditor("page_hero", "gallery_hero", "Edit Gallery Headline", pageHeros.gallery.title, pageHeros.gallery.subtitle)}
+                className={`p-3 rounded-2xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500" : ""}`}
+              >
+                <h1 className="text-4xl sm:text-5xl font-black">{pageHeros.gallery.title}</h1>
+                <p className="text-slate-300 text-base max-w-2xl mx-auto mt-4 leading-relaxed">
+                  {pageHeros.gallery.subtitle}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Gallery Grid */}
+          <section className="py-20 px-6 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              {galleryImages.map((img) => (
+                <div
+                  key={img.id}
+                  onClick={() => openEditor("gallery", img.id, "Edit Gallery Photo", img.caption || "", img.src || "", img.category || "")}
+                  className={`rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm cursor-pointer relative group/gal transition-all ${
+                    isEditMode ? "hover:ring-2 hover:ring-amber-500 hover:shadow-xl" : ""
+                  }`}
+                >
+                  {isEditMode && (
+                    <div className="absolute top-2 right-2 opacity-0 group-hover/gal:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteItem("gallery", img.id, e)}
+                        className="p-1 rounded bg-rose-500 text-white hover:bg-rose-600 text-xs"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={img.src || ""} alt={img.caption || ""} className="w-full h-48 object-cover" />
+                  <div className="p-4">
+                    <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider block mb-1">
+                      {img.category}
+                    </span>
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-200 line-clamp-2">
+                      {img.caption}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ═══════════════════ PAGE: NEWS & BULLETINS ═══════════════════ */}
+      {activePage === "news" && (
+        <div>
+          {/* News Hero */}
+          <section className="bg-slate-900 text-white py-20 px-6 border-b border-slate-800">
+            <div className="max-w-4xl mx-auto text-center space-y-4">
+              <span className="text-xs uppercase tracking-widest font-extrabold text-amber-500">
+                Notice Board & News
+              </span>
+              <div
+                onClick={() => openEditor("page_hero", "news_hero", "Edit News Headline", pageHeros.news.title, pageHeros.news.subtitle)}
+                className={`p-3 rounded-2xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500" : ""}`}
+              >
+                <h1 className="text-4xl sm:text-5xl font-black">{pageHeros.news.title}</h1>
+                <p className="text-slate-300 text-base max-w-2xl mx-auto mt-4 leading-relaxed">
+                  {pageHeros.news.subtitle}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Announcements Grid */}
+          <section className="py-20 px-6 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {announcements.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => openEditor("announcement", item.id, "Edit Announcement", item.title, item.category || "Academic", item.summary)}
+                  className={`rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm cursor-pointer relative group/ann transition-all ${
+                    isEditMode ? "hover:ring-2 hover:ring-amber-500 hover:shadow-xl" : ""
+                  }`}
+                >
+                  {isEditMode && (
+                    <div className="absolute top-3 right-3 z-20 opacity-0 group-hover/ann:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteItem("announcement", item.id, e)}
+                        className="p-1 rounded-lg bg-rose-500 text-white hover:bg-rose-600 text-xs"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={item.image || ""} alt={item.title} className="w-full h-44 object-cover" />
+                  <div className="p-6">
+                    <div className="flex items-center justify-between text-xs font-bold text-amber-600 dark:text-amber-400 mb-2">
+                      <span>{item.category}</span>
+                      <span className="text-slate-400">{item.date}</span>
+                    </div>
+                    <h3 className="font-extrabold text-base text-slate-900 dark:text-white mb-2 leading-snug">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                      {item.summary}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ═══════════════════ PAGE: CONTACT US ═══════════════════ */}
+      {activePage === "contact" && (
+        <div>
+          {/* Contact Hero */}
+          <section className="bg-slate-900 text-white py-20 px-6 border-b border-slate-800">
+            <div className="max-w-4xl mx-auto text-center space-y-4">
+              <span className="text-xs uppercase tracking-widest font-extrabold text-amber-500">
+                Connect With Us
+              </span>
+              <div
+                onClick={() => openEditor("page_hero", "contact_hero", "Edit Contact Headline", pageHeros.contact.title, pageHeros.contact.subtitle)}
+                className={`p-3 rounded-2xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500" : ""}`}
+              >
+                <h1 className="text-4xl sm:text-5xl font-black">{pageHeros.contact.title}</h1>
+                <p className="text-slate-300 text-base max-w-2xl mx-auto mt-4 leading-relaxed">
+                  {pageHeros.contact.subtitle}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Contact Details Cards */}
+          <section className="py-20 px-6 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {/* Phone Card */}
+              <div
+                onClick={() => openEditor("school_info", "phone", "Edit Contact Phone", schoolInfo.name, schoolInfo.motto, schoolInfo.phone)}
+                className={`p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm cursor-pointer ${
+                  isEditMode ? "hover:ring-2 hover:ring-amber-500" : ""
+                }`}
+              >
+                <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mb-4">
+                  <Phone className="w-6 h-6" />
+                </div>
+                <h3 className="font-extrabold text-lg text-slate-900 dark:text-white mb-2">Telephone Inquiries</h3>
+                <p className="text-sm font-bold text-amber-600 dark:text-amber-400">{schoolInfo.phone}</p>
+                <p className="text-xs text-slate-500 mt-2">Monday – Friday: 08:00 AM – 04:30 PM</p>
+              </div>
+
+              {/* Email Card */}
+              <div
+                onClick={() => openEditor("school_info", "email", "Edit Contact Email", schoolInfo.name, schoolInfo.motto, schoolInfo.phone)}
+                className={`p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm cursor-pointer ${
+                  isEditMode ? "hover:ring-2 hover:ring-amber-500" : ""
+                }`}
+              >
+                <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mb-4">
+                  <Mail className="w-6 h-6" />
+                </div>
+                <h3 className="font-extrabold text-lg text-slate-900 dark:text-white mb-2">Email Correspondence</h3>
+                <p className="text-sm font-bold text-indigo-600 dark:text-indigo-400">{schoolInfo.email}</p>
+                <p className="text-xs text-slate-500 mt-2">Admissions & registrar response within 24 hours.</p>
+              </div>
+
+              {/* Address Card */}
+              <div
+                onClick={() => openEditor("school_info", "address", "Edit Campus Address", schoolInfo.name, schoolInfo.motto, schoolInfo.phone)}
+                className={`p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm cursor-pointer ${
+                  isEditMode ? "hover:ring-2 hover:ring-amber-500" : ""
+                }`}
+              >
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center mb-4">
+                  <MapPin className="w-6 h-6" />
+                </div>
+                <h3 className="font-extrabold text-lg text-slate-900 dark:text-white mb-2">Campus Location</h3>
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{schoolInfo.address}</p>
+                <p className="text-xs text-slate-500 mt-2">Visitor check-in at Main Security Pavilion.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ═══════════════════ PAGE: ADMISSIONS ═══════════════════ */}
+      {activePage === "admissions" && (
+        <div>
+          {/* Admissions Hero */}
+          <section className="bg-slate-900 text-white py-20 px-6 border-b border-slate-800">
+            <div className="max-w-4xl mx-auto text-center space-y-4">
+              <span className="text-xs uppercase tracking-widest font-extrabold text-amber-500">
+                Enrollment 2026–2027
+              </span>
+              <div
+                onClick={() => openEditor("page_hero", "admissions_hero", "Edit Admissions Headline", pageHeros.admissions.title, pageHeros.admissions.subtitle)}
+                className={`p-3 rounded-2xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500" : ""}`}
+              >
+                <h1 className="text-4xl sm:text-5xl font-black">{pageHeros.admissions.title}</h1>
+                <p className="text-slate-300 text-base max-w-2xl mx-auto mt-4 leading-relaxed">
+                  {pageHeros.admissions.subtitle}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Admission Steps */}
+          <section className="py-20 px-6 max-w-7xl mx-auto">
+            <div className="text-center mb-12">
+              <span className="text-xs uppercase tracking-widest font-extrabold text-amber-600 dark:text-amber-400">
+                Application Journey
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white mt-1">
+                Four Simple Steps to Join Our School
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {admissionsSteps.map((step) => (
+                <div
+                  key={step.id}
+                  onClick={() => openEditor("step_card", step.id, "Edit Step Description", step.title, step.desc)}
+                  className={`p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm cursor-pointer ${
+                    isEditMode ? "hover:ring-2 hover:ring-amber-500 hover:shadow-lg" : ""
+                  }`}
+                >
+                  <span className="text-3xl font-black text-amber-500 block mb-2">{step.stepNum}</span>
+                  <h3 className="font-extrabold text-base text-slate-900 dark:text-white mb-2">{step.title}</h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{step.desc}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ────────────────────────────────────────────────────────── */}
+      {/* 4. LIVE WEBSITE FOOTER (EDITABLE ACROSS ALL PAGES)         */}
+      {/* ────────────────────────────────────────────────────────── */}
+      <footer className="bg-slate-950 text-slate-400 py-12 px-6 border-t border-slate-800">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+          <div
+            onClick={() =>
+              openEditor(
+                "school_info",
+                "footer",
+                "Edit School Name & Contact Details",
+                schoolInfo.name,
+                schoolInfo.motto,
+                schoolInfo.phone
+              )
+            }
+            className={`p-2 rounded-xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80" : ""}`}
+          >
+            <p className="text-white font-bold">{schoolInfo.name}</p>
+            <p className="text-slate-500">{schoolInfo.address} • {schoolInfo.phone}</p>
+            <p className="text-slate-500 mt-1">© {new Date().getFullYear()} {schoolInfo.name}. All rights reserved.</p>
+          </div>
+          <div className="flex items-center gap-4">
+            {visibleNavPages.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setActivePage(p.id)}
+                className="hover:text-white capitalize"
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </footer>
+
+      {/* ────────────────────────────────────────────────────────── */}
+      {/* 5. RESTORE DELETED / HIDDEN ELEMENTS DRAWER / MODAL         */}
+      {/* ────────────────────────────────────────────────────────── */}
+      {isRestoreOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl shadow-2xl p-6 text-white max-h-[85vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  <RotateCcw className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base text-white">Restore Deleted & Hidden Elements</h3>
+                  <p className="text-xs text-slate-400">
+                    Return any page, section, metric, or item that was hidden or deleted.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsRestoreOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Hidden Pages Section */}
+            <div className="space-y-6">
+              <div>
+                <h4 className="text-xs uppercase font-extrabold tracking-wider text-amber-400 mb-3 flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>Hidden Website Pages ({pages.filter((p) => p.isEnabled === false || p.isInNav === false).length})</span>
+                </h4>
+                {pages.filter((p) => p.isEnabled === false || p.isInNav === false).length === 0 ? (
+                  <p className="text-xs text-slate-500 italic p-3 rounded-xl bg-slate-950 border border-slate-800/80">
+                    All standard school pages are currently active in navigation.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {pages
+                      .filter((p) => p.isEnabled === false || p.isInNav === false)
+                      .map((p) => (
+                        <div
+                          key={p.pageKey}
+                          className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-950 border border-slate-800"
+                        >
+                          <div>
+                            <span className="font-bold text-sm text-white block">{p.title}</span>
+                            <span className="text-xs text-slate-400">/{p.slug} • Currently hidden from menu</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleRestoreItem({
+                                id: p.pageKey,
+                                type: "page",
+                                title: p.title,
+                              })
+                            }
+                            className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1 shadow-md transition-colors"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Restore to Nav</span>
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Deleted Items Trash list */}
+              <div>
+                <h4 className="text-xs uppercase font-extrabold tracking-wider text-amber-400 mb-3 flex items-center gap-1.5">
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Deleted Items ({deletedTrash.length})</span>
+                </h4>
+                {deletedTrash.length === 0 ? (
+                  <p className="text-xs text-slate-500 italic p-3 rounded-xl bg-slate-950 border border-slate-800/80">
+                    Trash is empty. Any removed metrics, announcements, teachers, or facilities will appear here for 1-click restore.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {deletedTrash.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-950 border border-slate-800"
+                      >
+                        <div>
+                          <span className="font-bold text-sm text-white block">{item.title}</span>
+                          <span className="text-xs text-slate-400 capitalize">{item.type} • {item.subtitle}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRestoreItem(item)}
+                          className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1 shadow-md transition-colors"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Restore Item</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-8 pt-4 border-t border-slate-800 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsRestoreOpen(false)}
+                className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ────────────────────────────────────────────────────────── */}
+      {/* 6. UNIVERSAL LIVE EDIT MODAL POPUP WITH PHOTO UPLOAD       */}
+      {/* ────────────────────────────────────────────────────────── */}
+      {activeModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg shadow-2xl p-6 text-white animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
+              <div className="flex items-center gap-2">
+                <Edit3 className="w-4 h-4 text-amber-500" />
+                <h3 className="font-extrabold text-sm">{activeModal.label}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveModal(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {/* Photo / Image Editor with File Upload */}
+              {activeModal.type === "image" && (
+                <div className="space-y-3">
+                  {/* Upload from Computer Box */}
+                  <div className="p-4 rounded-2xl bg-slate-950 border-2 border-dashed border-amber-500/40 text-center space-y-2">
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      accept="image/*"
+                      onChange={handlePhotoUpload}
+                      className="hidden"
+                    />
+                    <div className="w-10 h-10 rounded-full bg-amber-500/10 text-amber-500 mx-auto flex items-center justify-center">
+                      {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Upload className="w-5 h-5" />}
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-white">
+                        {isUploading ? "Uploading photo to school assets..." : "Upload Photo from Your Computer"}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">PNG, JPG, WebP up to 15MB</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isUploading}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 shadow transition-colors"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>{isUploading ? "Uploading..." : "Choose Photo File"}</span>
+                    </button>
+                    {uploadSuccess && (
+                      <p className="text-xs text-emerald-400 font-bold flex items-center justify-center gap-1 mt-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Uploaded to Storage!</span>
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Or Direct Image URL
+                    </label>
+                    <input
+                      type="url"
+                      value={inputVal1}
+                      onChange={(e) => setInputVal1(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-xs focus:outline-none focus:border-amber-500"
+                      placeholder="https://example.com/photo.jpg"
+                    />
+                  </div>
+
+                  {inputVal1 && (
+                    <div className="mt-2 rounded-xl overflow-hidden border border-slate-800 h-44">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={inputVal1} alt="Preview" className="w-full h-full object-cover" />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Statistic Editor */}
+              {activeModal.type === "stat" && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Statistic Value (e.g. 25+, 100%, 15:1)
+                    </label>
+                    <input
+                      type="text"
+                      value={inputVal1}
+                      onChange={(e) => setInputVal1(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-sm focus:outline-none focus:border-amber-500"
+                      autoFocus
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">Label / Description</label>
+                    <input
+                      type="text"
+                      value={inputVal2}
+                      onChange={(e) => setInputVal2(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </>
+              )}
+
+              {/* Page Hero Editor */}
+              {activeModal.type === "page_hero" && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">Page Headline</label>
+                    <input
+                      type="text"
+                      value={inputVal1}
+                      onChange={(e) => setInputVal1(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-amber-500"
+                      autoFocus
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">Subtitle / Overview Description</label>
+                    <textarea
+                      rows={3}
+                      value={inputVal2}
+                      onChange={(e) => setInputVal2(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </>
+              )}
+
+              {/* Generic Card / Text Editor with optional image upload */}
+              {activeModal.type !== "stat" && activeModal.type !== "image" && activeModal.type !== "page_hero" && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">Title / Name</label>
+                    <input
+                      type="text"
+                      value={inputVal1}
+                      onChange={(e) => setInputVal1(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-amber-500"
+                      autoFocus
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">Detail / Subtitle / Role</label>
+                    <input
+                      type="text"
+                      value={inputVal2}
+                      onChange={(e) => setInputVal2(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  {activeModal.val3 !== undefined && (
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-xs font-semibold text-slate-300">
+                          {activeModal.type === "facility" || activeModal.type === "gallery" ? "Photo URL" : "Content / Information"}
+                        </label>
+                        {(activeModal.type === "facility" || activeModal.type === "gallery") && (
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="text-[11px] text-amber-400 hover:underline flex items-center gap-1"
+                          >
+                            <Upload className="w-3 h-3" />
+                            <span>Upload photo file</span>
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        accept="image/*"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setIsUploading(true);
+                          const fd = new FormData();
+                          fd.append("file", file);
+                          const r = await uploadVisualEditorImage(fd);
+                          if (r.ok && r.data?.url) {
+                            setInputVal3(r.data.url);
+                            flashSaved("Photo uploaded!");
+                          }
+                          setIsUploading(false);
+                        }}
+                        className="hidden"
+                      />
+                      <textarea
+                        rows={3}
+                        value={inputVal3}
+                        onChange={(e) => setInputVal3(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setActiveModal(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveModal}
+                disabled={isPending || isUploading}
+                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-md transition-colors flex items-center gap-1.5"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{isPending ? "Saving..." : "Save to Website"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

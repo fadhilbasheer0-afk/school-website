@@ -1,9 +1,11 @@
 import React from "react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { requirePlatformAdmin } from "@/lib/supabase/auth";
 import { SchoolsManager, type SchoolItem } from "@/components/admin/platform/SchoolsManager";
 import { MOCK_TENANTS } from "@/lib/tenant";
 
 export default async function PlatformSchoolsPage() {
+  await requirePlatformAdmin();
   let schools: SchoolItem[] = [];
 
   if (isSupabaseConfigured) {

@@ -7,36 +7,34 @@ import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
 import { Button } from "@/components/ui/Button";
 import { formatShortDate } from "@/lib/date";
 import { getAnnouncementBySlug, getAnnouncements } from "@/lib/content";
+import { resolveTenant } from "@/lib/tenant";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-export const dynamicParams = true;
-
-export async function generateStaticParams() {
-  const articles = await getAnnouncements();
-  return articles.map((article) => ({ slug: article.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const article = await getAnnouncementBySlug(slug);
+  const tenant = await resolveTenant();
+  const article = await getAnnouncementBySlug(slug, tenant.id);
   if (!article) {
     return { title: "Announcement Not Found" };
   }
   return {
-    title: `${article.title} | School News`,
+    title: `${article.title} | ${tenant.name}`,
     description: article.summary,
   };
 }
 
 export default async function NewsArticlePage({ params }: PageProps) {
   const { slug } = await params;
-  const article = await getAnnouncementBySlug(slug);
+  const tenant = await resolveTenant();
+  const article = await getAnnouncementBySlug(slug, tenant.id);
   if (!article) notFound();
 
-  const all = await getAnnouncements();
+  const all = await getAnnouncements(undefined, tenant.id);
   const related = all
     .filter((a) => a.slug !== article.slug)
     .sort((a, b) => {
@@ -124,7 +122,7 @@ export default async function NewsArticlePage({ params }: PageProps) {
               {article.author}
             </p>
             <p className="text-xs text-slate-400">
-              Irshad Academy Communications
+              School Communications Team
             </p>
           </div>
           <Link href="/news" className="inline-block">

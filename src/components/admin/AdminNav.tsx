@@ -48,17 +48,46 @@ const contentLinks = [
   { label: "General Settings", path: "/admin/settings", icon: Settings },
 ];
 
+interface AdminNavProps {
+  isPlatformAdmin?: boolean;
+  schoolSlug?: string;
+}
+
 /**
  * Sidebar navigation for the protected school admin area.
  */
-export const AdminNav: React.FC = () => {
+export const AdminNav: React.FC<AdminNavProps> = ({
+  isPlatformAdmin = false,
+  schoolSlug = "default",
+}) => {
   const pathname = usePathname();
 
   const isActive = (path: string) =>
     path === "/admin" ? pathname === "/admin" : pathname.startsWith(path);
 
+  const publicUrl = schoolSlug && schoolSlug !== "default" ? `/s/${schoolSlug}` : "/";
+
   return (
     <nav className="flex flex-col gap-6 w-full lg:w-64 shrink-0">
+      {/* Visual Live Editor Callout */}
+      <div className="p-3.5 rounded-2xl bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-transparent border border-amber-500/30 flex flex-col gap-2.5 shadow-sm">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500 text-slate-950">
+            WYSIWYG
+          </span>
+          <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">Live Editor</span>
+        </div>
+        <p className="text-xs text-slate-700 dark:text-slate-300 font-semibold leading-snug">
+          Edit your website visually by clicking directly on texts, numbers, images & elements!
+        </p>
+        <Link
+          href="/admin/visual-editor"
+          className="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs text-center shadow transition-all flex items-center justify-center gap-1.5"
+        >
+          <span>🎨 Open Visual Editor</span>
+        </Link>
+      </div>
+
       {/* Structure & Branding */}
       <div className="flex flex-col gap-1">
         <p className="text-[11px] uppercase tracking-widest font-bold text-amber-600 dark:text-amber-500 px-3 mb-1">
@@ -103,7 +132,7 @@ export const AdminNav: React.FC = () => {
 
       <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
         <Link
-          href="/"
+          href={publicUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors"
@@ -111,13 +140,15 @@ export const AdminNav: React.FC = () => {
           <ExternalLink className="w-4 h-4" />
           <span>View Public Site</span>
         </Link>
-        <Link
-          href="/platform-admin"
-          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition-colors"
-        >
-          <Shield className="w-4 h-4" />
-          <span>Platform Super Admin</span>
-        </Link>
+        {isPlatformAdmin && (
+          <Link
+            href="/platform-admin"
+            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition-colors"
+          >
+            <Shield className="w-4 h-4" />
+            <span>Platform Super Admin</span>
+          </Link>
+        )}
       </div>
     </nav>
   );

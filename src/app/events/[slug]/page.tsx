@@ -7,37 +7,35 @@ import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
 import { Button } from "@/components/ui/Button";
 import { parseISODate, formatLongDate, formatTime24 } from "@/lib/date";
 import { getEventBySlug, getEvents } from "@/lib/content";
+import { resolveTenant } from "@/lib/tenant";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-export const dynamicParams = true;
-
-export async function generateStaticParams() {
-  const events = await getEvents();
-  return events.map((event) => ({ slug: event.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const event = await getEventBySlug(slug);
+  const tenant = await resolveTenant();
+  const event = await getEventBySlug(slug, tenant.id);
   if (!event) {
     return { title: "Event Not Found" };
   }
   return {
-    title: `${event.title} | Campus Calendar`,
+    title: `${event.title} | ${tenant.name}`,
     description: event.description,
   };
 }
 
 export default async function EventDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const event = await getEventBySlug(slug);
+  const tenant = await resolveTenant();
+  const event = await getEventBySlug(slug, tenant.id);
   if (!event) notFound();
 
   const date = parseISODate(event.startDate);
-  const all = await getEvents();
+  const all = await getEvents(tenant.id);
   const otherEvents = all
     .filter((ev) => ev.slug !== event.slug)
     .sort((a, b) => a.startDate.localeCompare(b.startDate))

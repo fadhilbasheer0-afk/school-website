@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { Globe, Plus, Trash2, CheckCircle, ShieldCheck } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { requirePlatformAdmin } from "@/lib/supabase/auth";
 import { addDomain, deleteDomain } from "@/lib/admin/actions/platform";
 import { MOCK_TENANTS } from "@/lib/tenant";
 
@@ -16,6 +17,7 @@ interface DomainEntry {
 }
 
 export default async function PlatformDomainsPage() {
+  await requirePlatformAdmin();
   let domains: DomainEntry[] = [];
   let schoolsList: { id: string; name: string }[] = [];
 
@@ -54,18 +56,18 @@ export default async function PlatformDomainsPage() {
     domains = [
       {
         id: "d-1",
-        domain: "irshadacademy.edu",
+        domain: "demo.example.com",
         schoolId: "7a04d7c8-4b8e-4f0d-9f3c-2f6f6e4a1b5d",
-        schoolName: "Irshad Academy",
+        schoolName: "School",
         isPrimary: true,
         isVerified: true,
         createdAt: new Date().toISOString(),
       },
       {
         id: "d-2",
-        domain: "pinecrestprep.org",
+        domain: "sample.example.com",
         schoolId: "8b15e8d9-5c9f-5a1e-8f4d-3a7a7e5b2c6e",
-        schoolName: "Pinecrest Prep Academy",
+        schoolName: "School",
         isPrimary: true,
         isVerified: true,
         createdAt: new Date().toISOString(),

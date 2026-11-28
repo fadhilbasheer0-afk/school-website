@@ -1,12 +1,14 @@
 import React from "react";
 import { Sliders, Save, AlertTriangle } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { requirePlatformAdmin } from "@/lib/supabase/auth";
 import { updatePlatformSettings } from "@/lib/admin/actions/platform";
 
 export default async function PlatformGlobalSettingsPage() {
+  await requirePlatformAdmin();
   let settings = {
-    platform_name: "EduSaaS Multi-School Platform",
-    support_email: "support@edusaas.com",
+    platform_name: "School Multi-School Platform",
+    support_email: "support@example.com",
     allow_school_registration: true,
     maintenance_mode: false,
     announcement: "",

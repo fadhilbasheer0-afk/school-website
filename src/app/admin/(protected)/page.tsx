@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -78,6 +79,11 @@ async function fetchSchoolStats(schoolId: string | null) {
 
 export default async function AdminDashboardPage() {
   const session = await requireAdmin();
+
+  if (session.isPlatformAdmin) {
+    redirect("/platform-admin");
+  }
+
   const stats = await fetchSchoolStats(session.schoolId);
 
   const cards: StatCard[] = [
@@ -126,9 +132,29 @@ export default async function AdminDashboardPage() {
           Welcome back
         </h2>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Content overview for this school. Content editing will be added here
-          as CMS sections are built out.
+          Content overview and live editing dashboard for your school website.
         </p>
+      </div>
+
+      {/* Visual Live Editor Hero Banner */}
+      <div className="mb-8 p-6 rounded-3xl bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 text-white border border-amber-500/30 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="space-y-2 max-w-xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-bold uppercase tracking-wider">
+            <span>✨ Real-Time WYSIWYG Editing</span>
+          </div>
+          <h3 className="text-2xl font-black text-white">
+            Visual Live Website Editor
+          </h3>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            View your website exactly as visitors see it, and click directly on any text, number, image, announcement, event, or section to edit, delete, or redesign it in real time!
+          </p>
+        </div>
+        <Link
+          href="/admin/visual-editor"
+          className="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-xl transition-all flex items-center gap-2 shrink-0"
+        >
+          <span>🎨 Open Visual Live Editor</span>
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">

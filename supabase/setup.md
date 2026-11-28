@@ -1,18 +1,16 @@
 # Supabase Setup Guide
 
-This guide walks through connecting the Irshad Academy site to Supabase.
+This guide walks through connecting the school website platform to Supabase.
 The project includes a complete SQL schema (`schema.sql`) and the auth
 infrastructure for the `/admin` area. No code is written in this guide — you
 only point Supabase at your project and run the schema.
 
-## 1. Create a Supabase project
+## 1. Select the Supabase project
 
-1. Sign in at <https://supabase.com> and create a new project (or reuse an
-   existing one).
-2. Note the project region — choose one close to your audience.
-3. From the dashboard, open **Project Settings → API** and copy:
+1. Sign in at <https://supabase.com> and open the project you want to use.
+2. From the dashboard, open **Project Settings → API Keys** and copy:
    - **Project URL** (e.g. `https://abcdefghijklmnopqrst.supabase.co`)
-   - **anon / public** key
+   - **anon / publishable** key
 
 ## 2. Configure environment variables
 
@@ -26,7 +24,7 @@ only point Supabase at your project and run the schema.
 
    ```dotenv
    NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...
    ```
 
 3. The optional `SUPABASE_SERVICE_ROLE_KEY` is **server-only** tooling
@@ -38,21 +36,29 @@ only point Supabase at your project and run the schema.
 
 > `.env.local` is git-ignored. Only `.env.example` (no secrets) is committed.
 
-## 3. Run the schema
+## 3. Set up the existing database
 
 1. Open **Supabase Dashboard → SQL Editor → New query**.
-2. Paste the entire contents of `supabase/schema.sql`.
-3. Click **Run**.
+2. Do not rerun `supabase/schema.sql` on an existing database. It is only for
+   an empty project.
+3. Check whether `20261116_multi_tenant_saas.sql` has already been applied. If
+   its tables/functions are missing, run it once to add platform admin support.
+4. Run `supabase/migrations/20261116190000_neutral_platform_defaults.sql` if it
+   has not already been applied.
+5. Run `supabase/refresh_existing_school.sql` to clear old school identity,
+   contact details, domains, invitations, and CMS content. It preserves account
+   profiles, platform-admin assignments, subscriptions, and audit history.
 
-The script creates every table, index, trigger, Row Level Security (RLS)
-policy, the `school-media` and `school-assets` storage buckets, and a seed
-school. It is safe to re-run.
+For an empty project only, run `supabase/schema.sql` first, then the two
+migrations above. The schema creates the core tables, policies, storage
+buckets, and starter content.
 
-> **Upgrading a database that still contains the old "Pinecrest" seed?** Run
-> `supabase/migrations/20260812_rebrand_pinecrest_to_irshad.sql` after the
-> schema. It renames the school row and rewrites branding inside every CMS
-> table in place (no data loss, safe to re-run). See the migration file header
-> for details.
+Apply only migrations that have not already been run. Do not rerun the full
+schema or historical rebrand migrations on an existing database.
+
+> The migration `20260812_rebrand_pinecrest_to_irshad.sql` is retained for
+> databases created by an earlier version. Do not rerun historical migrations
+> as part of a fresh setup; use `schema.sql` for a new database.
 
 ## 4. Enable email authentication
 
@@ -62,25 +68,16 @@ school. It is safe to re-run.
    **Site URL** to your app origin so password-reset links point to the right
    place.
 
-## 5. Create the first admin
+## 5. Create the platform super admin
 
-The schema auto-creates a `profiles` row (role `viewer`) whenever a new user
-signs up through Supabase Auth.
-
-To create your first admin:
-
-1. **Authentication → Users → Add user** with the email/password you want for
-   the admin account. This creates the `auth.users` row and the matching
-   `profiles` row.
-2. Promote that user in the **SQL Editor** (the table owner bypasses RLS):
-
-   ```sql
-   update public.profiles
-   set role = 'admin'
-   where email = 'you@example.com';
-   ```
-
-3. Sign in at `/admin/login` with those credentials.
+1. Open **Supabase Dashboard → SQL Editor → New query**.
+2. Run `supabase/create_super_admin.sql`.
+   - It creates `fadhilbasheer0@gmail.com` with password `SuperAdmin@2026!` (or updates the password if already registered).
+   - Confirms the email address immediately without needing email verification clicks.
+   - Grants global platform super admin permissions in `profiles` and `platform_admins`.
+   - Applies strict RLS rules ensuring only the super admin can create or delete institutions.
+3. Sign in at `/admin/login` using `fadhilbasheer0@gmail.com` and `SuperAdmin@2026!`.
+4. The super admin dashboard will open at `/platform-admin`.
 
 > Security model: only an existing admin can change roles (see
 > `prevent_self_role_escalation`), and the app redirects non-admin roles to
@@ -89,8 +86,9 @@ To create your first admin:
 ## 6. Verify
 
 - Visit `/admin/login` — you should see the sign-in form.
-- Sign in and you should land on `/admin` (the dashboard) showing record
-  counts from the seeded tables.
+- Sign in and open `/platform-admin` to manage schools, users, domains, and
+  platform settings. The `/admin` area manages school content.
+- The neutral starter site and record counts are visible after setup.
 - Visit `/admin/forgot-password` to test the password-reset email flow.
   The reset link points to `/admin/update-password`.
 
@@ -105,6 +103,10 @@ public; `school-media` is kept for legacy/manual uploads.
 
 Required folders in `school-assets` are created by `schema.sql`; if a folder is
 missing, the uploader creates it on demand.
+
+The refresh script clears database references to old school images. It does
+not delete the underlying files from Storage buckets; remove old files from
+**Storage → school-assets** if they also need to be permanently removed.
 
 ## Troubleshooting
 

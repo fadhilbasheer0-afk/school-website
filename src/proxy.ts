@@ -6,7 +6,13 @@ const isSupabaseConfigured = Boolean(
     (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "").trim()
 );
 
-const AUTH_PAGES = ["/admin/login", "/admin/forgot-password"];
+const AUTH_PAGES = [
+  "/admin/login",
+  "/admin/forgot-password",
+  "/school-admin/login",
+  "/platform-admin/login",
+  "/login",
+];
 
 /**
  * Multi-tenant routing proxy & Auth guard.
@@ -95,14 +101,6 @@ export async function proxy(request: NextRequest) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/admin/login";
     redirectUrl.searchParams.set("next", pathname + (request.nextUrl.search ?? ""));
-    return NextResponse.redirect(redirectUrl);
-  }
-
-  // Signed in user visiting login page
-  if (user && isAuthPage) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/admin";
-    redirectUrl.search = "";
     return NextResponse.redirect(redirectUrl);
   }
 

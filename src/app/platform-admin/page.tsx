@@ -12,6 +12,7 @@ import {
   Globe,
 } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { requirePlatformAdmin } from "@/lib/supabase/auth";
 import { MOCK_TENANTS } from "@/lib/tenant";
 
 interface SchoolRow {
@@ -33,6 +34,8 @@ interface AuditRow {
 }
 
 export default async function PlatformAdminOverview() {
+  await requirePlatformAdmin();
+
   let schools: SchoolRow[] = [];
   let userCount = 3;
   let auditLogs: AuditRow[] = [];

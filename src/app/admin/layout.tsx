@@ -3,9 +3,5 @@ export default function AdminRootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <div className="flex-1 flex flex-col justify-center py-16 px-4 bg-slate-50 dark:bg-slate-950">
-      {children}
-    </div>
-  );
+  return <div className="min-h-screen w-full bg-slate-50 dark:bg-slate-950">{children}</div>;
 }

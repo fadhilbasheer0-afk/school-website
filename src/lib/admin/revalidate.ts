@@ -22,7 +22,7 @@ import { TABLE_CONTENT_MAP, type CacheTag } from "@/lib/cache";
  * routes/tags or turn a successful DB write into a failed save response. The
  * ISR `revalidate: 60` on the public cache is the backstop.
  */
-export function revalidateContent(table: string): void {
+export function revalidateContent(table: string, schoolId?: string | null): void {
   const entry = TABLE_CONTENT_MAP[table];
   if (!entry) return;
 
@@ -36,6 +36,11 @@ export function revalidateContent(table: string): void {
 
   for (const tag of new Set<CacheTag>(entry.tags)) {
     safe(`updateTag(${tag})`, () => updateTag(tag));
+    if (schoolId) {
+      safe(`updateTag(tenant:${schoolId}:${tag})`, () =>
+        updateTag(`tenant:${schoolId}:${tag}`)
+      );
+    }
   }
 
   if (entry.purgeClient) {

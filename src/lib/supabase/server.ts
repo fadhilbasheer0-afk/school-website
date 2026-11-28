@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient as createBaseClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
 /**
@@ -10,6 +10,23 @@ export const isSupabaseConfigured = Boolean(
   (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim() &&
     (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "").trim()
 );
+
+/**
+ * Creates a server-only Supabase client with the service role key.
+ * Used exclusively for platform admin operations (creating users, resetting passwords).
+ */
+export function createServiceRoleClient(): SupabaseClient | null {
+  const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
+  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
+
+  if (!supabaseUrl || !serviceKey) {
+    return null;
+  }
+
+  return createBaseClient(supabaseUrl, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+}
 
 /**
  * Creates a fresh Supabase client bound to the current request's cookies.
