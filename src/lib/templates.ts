@@ -11,6 +11,7 @@ export interface TemplateLayoutStyle {
   badgeStyle: "pill" | "square-outline" | "soft-tag" | "crest-glow";
   navbarPlacement: "top" | "floating" | "compact";
   aestheticTag: string;
+  animationEngine?: "smooth-parallax" | "cyber-telemetry" | "kinetic-spring" | "velocity-burst" | "elastic-pop" | "architectural-fade";
 }
 
 export interface WebsiteTemplate {
@@ -33,6 +34,7 @@ export interface WebsiteTemplate {
   accentColor: string;
   fontFamily: "sans" | "serif" | "mono" | "inter" | "playfair";
   layoutStyle: TemplateLayoutStyle;
+  animationEngine: "smooth-parallax" | "cyber-telemetry" | "kinetic-spring" | "velocity-burst" | "elastic-pop" | "architectural-fade";
   previewBgGradient: string;
   tags: string[];
   bestFor: string;
@@ -74,6 +76,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Collegiate Heritage",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-slate-950 via-slate-900 to-rose-950",
     tags: ["Prestigious", "Serif Typography", "Heritage Crest", "Traditional"],
     bestFor: "Established colleges, preparatory academies, and historical institutions",
@@ -100,6 +103,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Regal Collegiate",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-blue-950 via-slate-900 to-amber-950",
     tags: ["Royal Blue", "Gold Foil", "Formal Crest", "University Feel"],
     bestFor: "Premier grammar schools, international collegiate academies",
@@ -126,6 +130,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Ivy League",
     },
+    animationEngine: "kinetic-spring",
     previewBgGradient: "from-red-950 via-slate-900 to-amber-950",
     tags: ["Crimson Red", "New England", "Ivy Style", "Scholarly"],
     bestFor: "Boarding prep schools, legacy day academies, high-rigor prep",
@@ -152,6 +157,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Faith & Character",
     },
+    animationEngine: "architectural-fade",
     previewBgGradient: "from-slate-950 via-slate-900 to-amber-900/40",
     tags: ["Faith-Based", "Cathedral Gold", "Warm Slate", "Values-Driven"],
     bestFor: "Diocesan academies, parochial schools, character-first institutions",
@@ -180,6 +186,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "floating",
       aestheticTag: "Robotics & STEM",
     },
+    animationEngine: "cyber-telemetry",
     previewBgGradient: "from-slate-950 via-cyan-950 to-slate-900",
     tags: ["Electric Cyan", "Dark Mode Tech", "Robotics", "Future-Focused"],
     bestFor: "STEM academies, science magnet schools, robotics institutes",
@@ -206,6 +213,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Terminal & Code",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-zinc-950 via-emerald-950 to-zinc-900",
     tags: ["Matrix Emerald", "Monospace", "Applied Science", "Coding Labs"],
     bestFor: "Vocational-technical schools, polytechnic institutes, coding academies",
@@ -232,6 +240,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "floating",
       aestheticTag: "Incubator Tech",
     },
+    animationEngine: "cyber-telemetry",
     previewBgGradient: "from-indigo-950 via-purple-950 to-slate-950",
     tags: ["Cosmic Indigo", "Electric Violet", "Glassmorphic", "Startup Mindset"],
     bestFor: "Modern private day schools with entrepreneurial and design focuses",
@@ -258,6 +267,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Cosmic Frontier",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-gray-950 via-sky-950 to-black",
     tags: ["Cosmic Black", "Laser Sky", "Aerospace", "Physics Magnet"],
     bestFor: "Aviation schools, astrophysics magnets, space-focused STEM campuses",
@@ -286,6 +296,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Nordic Clean",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-slate-900 via-slate-800 to-amber-950/30",
     tags: ["Clean Space", "Warm Ochre", "Inter Font", "Uncluttered"],
     bestFor: "Progressive day schools, Finnish-model schools, modern independent campuses",
@@ -312,6 +323,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Precision Minimalist",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-zinc-950 via-zinc-900 to-rose-950/40",
     tags: ["Sumi Ink", "Sakura Crimson", "Grid Precision", "Bilingual"],
     bestFor: "International Asian-Western academies, modern bilingual institutions",
@@ -338,6 +350,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Architectural Onyx",
     },
+    animationEngine: "architectural-fade",
     previewBgGradient: "from-black via-neutral-900 to-amber-950/20",
     tags: ["Pure Black", "Sharp Angles", "Editorial", "High Contrast"],
     bestFor: "Schools of architecture, design-focused prep, contemporary urban campuses",
@@ -364,6 +377,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Swiss International",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-slate-900 via-slate-800 to-red-950/30",
     tags: ["Alpine Slate", "Swiss Red", "Rational Grid", "International Standard"],
     bestFor: "International schools, Swiss-curriculum schools, rigorous grammar schools",
@@ -392,6 +406,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Botanical Forest",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-emerald-950 via-teal-950 to-amber-950/30",
     tags: ["Forest Green", "Harvest Amber", "Solar Powered", "Eco-Friendly"],
     bestFor: "Eco-schools, green campus initiatives, agricultural and environmental magnets",
@@ -418,6 +433,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Organic Montessori",
     },
+    animationEngine: "kinetic-spring",
     previewBgGradient: "from-green-950 via-emerald-900 to-rose-950/30",
     tags: ["Sage Green", "Flora Coral", "Montessori", "Holistic Growth"],
     bestFor: "Montessori schools, Waldorf communities, nature-focused kindergartens",
@@ -444,6 +460,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "floating",
       aestheticTag: "Maritime Coastal",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-teal-950 via-cyan-950 to-orange-950/30",
     tags: ["Pacific Teal", "Sunset Orange", "Oceanography", "Coastal Campus"],
     bestFor: "Coastal academies, maritime prep, marine biology magnet high schools",
@@ -470,6 +487,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Evergreen Mountain",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-emerald-950 via-green-900 to-amber-900/30",
     tags: ["Pine Evergreen", "Sunlight Gold", "Mountain Prep", "Expeditionary"],
     bestFor: "Mountain boarding schools, expeditionary learning centers, outdoor leadership",
@@ -498,6 +516,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "floating",
       aestheticTag: "Dramatic Plum",
     },
+    animationEngine: "kinetic-spring",
     previewBgGradient: "from-purple-950 via-fuchsia-950 to-rose-950",
     tags: ["Imperial Plum", "Velvet Rose", "Drama & Orchestra", "Fine Arts"],
     bestFor: "Performing arts academies, music conservatories, ballet and drama magnets",
@@ -524,6 +543,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Bauhaus Cobalt",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-neutral-950 via-zinc-900 to-blue-950/40",
     tags: ["Raw Carbon", "Bauhaus Cobalt", "Geometric Grid", "Design Institute"],
     bestFor: "Media arts schools, modern film academies, graphic design institutes",
@@ -550,6 +570,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Opera Violet",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-purple-950 via-indigo-950 to-fuchsia-950",
     tags: ["Midnight Violet", "Electric Magenta", "Symphony Orchestra", "Opera Hall"],
     bestFor: "Music specialist academies, philharmonic youth schools, choral centers",
@@ -576,6 +597,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Tuscan Terracotta",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-amber-950 via-stone-900 to-orange-950/30",
     tags: ["Espresso Brown", "Tuscan Terracotta", "Great Books", "Humanities"],
     bestFor: "Great Books academies, classical liberal arts high schools, seminar schools",
@@ -604,6 +626,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Joyful Primary",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-sky-950 via-blue-900 to-amber-950/30",
     tags: ["Sky Azure", "Sunny Yellow", "Friendly Cards", "Early Literacy"],
     bestFor: "Primary schools, K-5 elementary schools, junior preparatory academies",
@@ -630,6 +653,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Playful Wonder",
     },
+    animationEngine: "kinetic-spring",
     previewBgGradient: "from-purple-950 via-violet-900 to-emerald-950/30",
     tags: ["Grape Purple", "Mint Green", "Playful Badges", "Early Childhood"],
     bestFor: "Early childhood learning centers, nursery schools, kindergarten campuses",
@@ -656,6 +680,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Junior Active",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-blue-950 via-indigo-900 to-orange-950/30",
     tags: ["Royal Blue", "Tangerine Orange", "Youth Athletics", "Active STEM"],
     bestFor: "Middle schools, junior prep academies, active K-8 day schools",
@@ -684,6 +709,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Diplomatic World",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-blue-950 via-slate-900 to-amber-950/30",
     tags: ["Diplomatic Blue", "Desert Gold", "IB Diploma", "Global Citizens"],
     bestFor: "International schools, IB World Schools, diplomatic community academies",
@@ -710,6 +736,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "floating",
       aestheticTag: "Alpine Luxury",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-slate-950 via-slate-900 to-yellow-950",
     tags: ["Alpine Midnight", "Chalet Bronze", "Elite Boarding", "Equestrian & Ski"],
     bestFor: "Exclusive boarding institutions, equestrian campuses, international academies",
@@ -736,6 +763,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Merit Red & Jade",
     },
+    animationEngine: "cyber-telemetry",
     previewBgGradient: "from-red-950 via-rose-950 to-emerald-950/30",
     tags: ["Ruby Red", "Jade Emerald", "Olympiad Math", "Global Rank"],
     bestFor: "Math & science Olympiad academies, Singapore-curriculum schools, high-aptitude prep",
@@ -764,6 +792,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Champion Titanium",
     },
+    animationEngine: "velocity-burst",
     previewBgGradient: "from-neutral-950 via-zinc-900 to-amber-950/40",
     tags: ["Titanium Steel", "Podium Gold", "Sports Academy", "NCAA Prep"],
     bestFor: "Sports academies, athlete-scholar boarding schools, championship programs",
@@ -790,6 +819,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Naval Brass",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-sky-950 via-blue-950 to-amber-950/30",
     tags: ["Fleet Navy", "Signal Brass", "Leadership", "Honor Code"],
     bestFor: "Military institutes, naval academies, leadership preparatory schools",
@@ -816,6 +846,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "floating",
       aestheticTag: "Bronze Flame",
     },
+    animationEngine: "kinetic-spring",
     previewBgGradient: "from-amber-950 via-stone-900 to-orange-950/30",
     tags: ["Bronze Umber", "Amber Flame", "Ethical Leadership", "Outdoor Grit"],
     bestFor: "Leadership academies, adventure schools, boys'/girls' leadership boarding schools",
@@ -842,6 +873,7 @@ export const WEBSITE_TEMPLATES: WebsiteTemplate[] = [
       navbarPlacement: "top",
       aestheticTag: "Apex Flagship",
     },
+    animationEngine: "smooth-parallax",
     previewBgGradient: "from-slate-950 via-slate-900 to-amber-950/30",
     tags: ["Slate Obsidian", "Solar Gold", "Flagship Modern", "Universal Appeal"],
     bestFor: "Comprehensive high schools, suburban private academies, community colleges",
@@ -868,3 +900,71 @@ export function getTemplatesByCategory(category: string): WebsiteTemplate[] {
   }
   return WEBSITE_TEMPLATES.filter((t) => t.category === category);
 }
+
+export type AnimationEngineType =
+  | "smooth-parallax"
+  | "cyber-telemetry"
+  | "kinetic-spring"
+  | "velocity-burst"
+  | "elastic-pop"
+  | "architectural-fade";
+
+export interface AnimationEngineOption {
+  id: AnimationEngineType;
+  name: string;
+  tagline: string;
+  badge: string;
+  description: string;
+  bestPairedWith: string;
+}
+
+export const ANIMATION_ENGINES: AnimationEngineOption[] = [
+  {
+    id: "smooth-parallax",
+    name: "Smooth Parallax & Reveal",
+    tagline: "Staggered Masked Rise & Gentle Float",
+    badge: "Classical / Heritage",
+    description: "Cubic-bezier masked text unveil with staggered child delays and subtle vertical float.",
+    bestPairedWith: "Classical Prestige, Ivy League Heritage, Oxford & Cambridge Collegiate",
+  },
+  {
+    id: "cyber-telemetry",
+    name: "Cyber Telemetry & Glitch Pulse",
+    tagline: "Neon Scanlines, HUD Brackets & Rolling Dials",
+    badge: "STEM & Robotics",
+    description: "Real-time telemetry glow, corner HUD brackets, dynamic pulse borders, and tech scanline sweep.",
+    bestPairedWith: "STEM & Innovation, Robotics, Cyber Academy, Aerospace Prep",
+  },
+  {
+    id: "kinetic-spring",
+    name: "Kinetic Spring & 3D Tilt",
+    tagline: "Micro-Bounce Physics & Bento Card Pop",
+    badge: "Creative & Neo-Brutalist",
+    description: "Dynamic spring physics with scale overshoot (1.05x), micro-bounce transitions, and perspective snap.",
+    bestPairedWith: "Neo-Brutalist, Design & Film, Creative Arts, Bauhaus",
+  },
+  {
+    id: "velocity-burst",
+    name: "Velocity Slide & Scale Burst",
+    tagline: "High-Energy Slanted Cuts & Explosive Metric Scale",
+    badge: "Athletics & Sports",
+    description: "High-velocity 200ms entry with overshooting scale and alternating slanted directional sweeps.",
+    bestPairedWith: "Athletics & Leadership, Sports Prep, Military & Flight Academies",
+  },
+  {
+    id: "elastic-pop",
+    name: "Elastic Pop & Playful Float",
+    tagline: "Soft Rubber-Band Bounce & Floating Cards",
+    badge: "Primary & Waldorf",
+    description: "Whimsical rubber-band elasticity on icons and cards with continuous ambient floating wave.",
+    bestPairedWith: "Montessori, Waldorf Eco, Kindergarten, Primary & Elementary",
+  },
+  {
+    id: "architectural-fade",
+    name: "Architectural Fade & Line Expand",
+    tagline: "Minimalist Horizontal Rule Expansion & Pure Opacity",
+    badge: "Nordic Minimalist",
+    description: "Subtle zero-coordinate opacity fades with horizontal architectural lines expanding on entry.",
+    bestPairedWith: "Nordic Minimalist, Architecture & Design, Scandinavian Modern",
+  },
+];

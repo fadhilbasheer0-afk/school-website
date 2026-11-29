@@ -1039,7 +1039,10 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
   const totalHiddenCount = deletedTrash.length + hiddenPagesCount;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-200">
+    <div
+      data-animation-engine={currentTemplate.animationEngine || "smooth-parallax"}
+      className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-200"
+    >
       {/* ────────────────────────────────────────────────────────── */}
       {/* 1. FLOATING LIVE VISUAL BUILDER TOP DOCK                   */}
       {/* ────────────────────────────────────────────────────────── */}

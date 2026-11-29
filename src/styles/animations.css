@@ -1,0 +1,872 @@
+/* ==========================================================================
+   Multi-Tenant School Platform — CSS Animation Engine System
+   Activated via [data-animation-engine="<engine-name>"] on <html>
+   Tailwind CSS v4 compatible, pure CSS (zero JS required)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Base Defaults & Shared Engine Tokens
+   -------------------------------------------------------------------------- */
+:root,
+[data-animation-engine] {
+  --anim-index: 0;
+  --anim-duration: 500ms;
+  --anim-duration-fast: 250ms;
+  --anim-duration-slow: 850ms;
+  --anim-stagger: 80ms;
+  --anim-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --anim-hover-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --anim-hover-duration: 300ms;
+  --anim-distance: 24px;
+  --anim-scale-overshoot: 1;
+  --anim-float-distance: 0px;
+  --anim-float-duration: 4s;
+  --anim-accent: var(--tenant-accent, #0ea5e9);
+  --anim-primary: var(--tenant-primary, #0f172a);
+}
+
+/* Base utility defaults so components remain clean even without an active engine */
+.anim-reveal,
+.anim-stat,
+.anim-card,
+.anim-hero-text,
+.anim-badge,
+.anim-float,
+.anim-rule,
+.anim-line,
+.anim-icon,
+.anim-section {
+  will-change: auto;
+}
+
+.anim-text-mask {
+  overflow: hidden;
+  display: block;
+}
+
+/* ==========================================================================
+   ENGINE 1: smooth-parallax (Classical / Heritage)
+   - Staggered child reveals (120ms * --anim-index)
+   - Smooth cubic-bezier(0.16, 1, 0.3, 1) easing
+   - Text lines slide up from hidden overflow masks (30px -> 0)
+   - Cards fade in and rise gently
+   ========================================================================== */
+[data-animation-engine="smooth-parallax"] {
+  --anim-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --anim-hover-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --anim-duration: 750ms;
+  --anim-duration-fast: 500ms;
+  --anim-duration-slow: 950ms;
+  --anim-hover-duration: 450ms;
+  --anim-stagger: 120ms;
+  --anim-distance: 30px;
+  --anim-scale-overshoot: 1;
+}
+
+@keyframes reveal-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 30px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fade-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes text-unveil {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 30px, 0);
+    clip-path: inset(0 0 100% 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+[data-animation-engine="smooth-parallax"] .anim-reveal {
+  animation: reveal-up var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * 120ms);
+}
+
+[data-animation-engine="smooth-parallax"] .anim-reveal > * {
+  animation: reveal-up var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * 120ms);
+}
+
+[data-animation-engine="smooth-parallax"] .anim-hero-text {
+  overflow: hidden;
+  animation: text-unveil var(--anim-duration-slow) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * 120ms);
+}
+
+[data-animation-engine="smooth-parallax"] .anim-card {
+  animation: fade-rise var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * 120ms);
+  transition:
+    transform var(--anim-hover-duration) var(--anim-hover-ease),
+    box-shadow var(--anim-hover-duration) var(--anim-hover-ease);
+}
+
+[data-animation-engine="smooth-parallax"] .anim-card:hover {
+  transform: translate3d(0, -4px, 0);
+}
+
+[data-animation-engine="smooth-parallax"] .anim-stat {
+  animation: fade-rise var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * 120ms);
+}
+
+[data-animation-engine="smooth-parallax"] .anim-badge,
+[data-animation-engine="smooth-parallax"] .anim-icon {
+  animation: reveal-up var(--anim-duration-fast) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * 120ms);
+}
+
+[data-animation-engine="smooth-parallax"] .anim-float {
+  animation: fade-rise var(--anim-duration-slow) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * 120ms);
+  transition: transform 600ms var(--anim-ease);
+}
+
+[data-animation-engine="smooth-parallax"] .anim-float:hover {
+  transform: translate3d(0, -6px, 0);
+}
+
+[data-animation-engine="smooth-parallax"] .anim-rule,
+[data-animation-engine="smooth-parallax"] .anim-line {
+  animation: fade-rise var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * 120ms);
+}
+
+/* ==========================================================================
+   ENGINE 2: cyber-telemetry (STEM / Robotics)
+   - Neon scanning horizontal line animation across sections
+   - Corner HUD bracket pulse effect (border glow)
+   - Stat numbers roll/flicker effect
+   - Neon border glow on card hover with pulse
+   ========================================================================== */
+[data-animation-engine="cyber-telemetry"] {
+  --anim-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --anim-hover-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --anim-duration: 420ms;
+  --anim-duration-fast: 280ms;
+  --anim-duration-slow: 650ms;
+  --anim-hover-duration: 240ms;
+  --anim-stagger: 65ms;
+  --anim-distance: 12px;
+  --anim-neon-color: var(--tenant-accent, #06b6d4);
+  --anim-neon-soft: rgba(6, 182, 212, 0.38);
+  --anim-neon-soft: color-mix(in srgb, var(--anim-neon-color) 42%, transparent);
+}
+
+@keyframes scan-line {
+  0% {
+    top: -4%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  90% {
+    opacity: 0.9;
+  }
+  100% {
+    top: 104%;
+    opacity: 0;
+  }
+}
+
+@keyframes bracket-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+    box-shadow: 0 0 8px var(--anim-neon-soft);
+  }
+  50% {
+    opacity: 1;
+    box-shadow:
+      0 0 16px var(--anim-neon-color),
+      inset 0 0 10px var(--anim-neon-soft);
+  }
+}
+
+@keyframes number-flicker {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+    filter: brightness(1.9) blur(1px);
+  }
+  20% {
+    opacity: 0.85;
+    transform: translate3d(0, -2px, 0);
+  }
+  35% {
+    opacity: 0.35;
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(0, 1px, 0);
+    filter: brightness(1.4);
+  }
+  68% {
+    opacity: 0.65;
+  }
+  84% {
+    opacity: 0.96;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes neon-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px var(--anim-neon-color),
+      0 0 12px var(--anim-neon-soft);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px var(--anim-neon-color),
+      0 0 24px var(--anim-neon-color),
+      0 0 40px var(--anim-neon-soft);
+  }
+}
+
+[data-animation-engine="cyber-telemetry"] .anim-section {
+  position: relative;
+  overflow: hidden;
+}
+
+[data-animation-engine="cyber-telemetry"] .anim-section::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -4%;
+  height: 2px;
+  pointer-events: none;
+  z-index: 20;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--anim-neon-color) 50%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 10px var(--anim-neon-color),
+    0 0 22px var(--anim-neon-soft);
+  animation: scan-line 4.2s linear infinite;
+}
+
+[data-animation-engine="cyber-telemetry"] .anim-reveal {
+  position: relative;
+  animation: number-flicker var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="cyber-telemetry"] .anim-stat {
+  font-variant-numeric: tabular-nums;
+  animation: number-flicker 640ms steps(6, end) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="cyber-telemetry"] .anim-hero-text {
+  animation: number-flicker 520ms var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="cyber-telemetry"] .anim-card {
+  position: relative;
+  border-color: var(--anim-neon-soft);
+  animation: number-flicker var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+  transition:
+    transform var(--anim-hover-duration) var(--anim-hover-ease),
+    border-color var(--anim-hover-duration) var(--anim-hover-ease),
+    box-shadow var(--anim-hover-duration) var(--anim-hover-ease);
+}
+
+[data-animation-engine="cyber-telemetry"] .anim-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--anim-neon-color), var(--anim-neon-color)) top left / 14px 2px no-repeat,
+    linear-gradient(var(--anim-neon-color), var(--anim-neon-color)) top left / 2px 14px no-repeat,
+    linear-gradient(var(--anim-neon-color), var(--anim-neon-color)) top right / 14px 2px no-repeat,
+    linear-gradient(var(--anim-neon-color), var(--anim-neon-color)) top right / 2px 14px no-repeat,
+    linear-gradient(var(--anim-neon-color), var(--anim-neon-color)) bottom left / 14px 2px no-repeat,
+    linear-gradient(var(--anim-neon-color), var(--anim-neon-color)) bottom left / 2px 14px no-repeat,
+    linear-gradient(var(--anim-neon-color), var(--anim-neon-color)) bottom right / 14px 2px no-repeat,
+    linear-gradient(var(--anim-neon-color), var(--anim-neon-color)) bottom right / 2px 14px no-repeat;
+  animation: bracket-pulse 2.6s ease-in-out infinite;
+}
+
+[data-animation-engine="cyber-telemetry"] .anim-card:hover {
+  transform: translate3d(0, -3px, 0);
+  border-color: var(--anim-neon-color);
+  animation: neon-glow 1.5s ease-in-out infinite;
+}
+
+[data-animation-engine="cyber-telemetry"] .anim-badge,
+[data-animation-engine="cyber-telemetry"] .anim-icon {
+  animation: bracket-pulse 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="cyber-telemetry"] .anim-float {
+  position: relative;
+  animation: bracket-pulse 2.8s ease-in-out infinite;
+  transition: transform var(--anim-hover-duration) var(--anim-hover-ease);
+}
+
+[data-animation-engine="cyber-telemetry"] .anim-float:hover {
+  animation: neon-glow 1.4s ease-in-out infinite;
+}
+
+[data-animation-engine="cyber-telemetry"] .anim-rule,
+[data-animation-engine="cyber-telemetry"] .anim-line {
+  box-shadow: 0 0 10px var(--anim-neon-soft);
+  animation: bracket-pulse 2.6s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   ENGINE 3: kinetic-spring (Neo-Brutalist / Bento)
+   - Spring physics: micro-bounce cubic-bezier(0.34, 1.56, 0.64, 1)
+   - Scale overshoot on enter (1.0 -> 1.05 -> 1.0)
+   - Snappy 300ms transitions
+   ========================================================================== */
+[data-animation-engine="kinetic-spring"] {
+  --anim-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --anim-hover-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --anim-duration: 300ms;
+  --anim-duration-fast: 240ms;
+  --anim-duration-slow: 420ms;
+  --anim-hover-duration: 300ms;
+  --anim-stagger: 55ms;
+  --anim-distance: 18px;
+  --anim-scale-overshoot: 1.05;
+}
+
+@keyframes spring-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.94);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes bounce-scale {
+  0% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes snap-rotate {
+  0% {
+    opacity: 0;
+    transform: rotate(-3deg) scale(0.95);
+  }
+  65% {
+    opacity: 1;
+    transform: rotate(1.5deg) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+[data-animation-engine="kinetic-spring"] .anim-reveal {
+  animation: spring-in var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+  transition:
+    transform 300ms var(--anim-ease),
+    box-shadow 300ms var(--anim-ease);
+}
+
+[data-animation-engine="kinetic-spring"] .anim-card {
+  animation: bounce-scale var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+  transition:
+    transform 300ms var(--anim-ease),
+    box-shadow 300ms var(--anim-ease);
+}
+
+[data-animation-engine="kinetic-spring"] .anim-card:hover {
+  transform: translate3d(-2px, -3px, 0) scale(1.02);
+}
+
+[data-animation-engine="kinetic-spring"] .anim-stat {
+  animation: bounce-scale var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+  transition: transform 300ms var(--anim-ease);
+}
+
+[data-animation-engine="kinetic-spring"] .anim-hero-text {
+  animation: spring-in var(--anim-duration-slow) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="kinetic-spring"] .anim-badge,
+[data-animation-engine="kinetic-spring"] .anim-icon {
+  animation: snap-rotate var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+  transition: transform 300ms var(--anim-ease);
+}
+
+[data-animation-engine="kinetic-spring"] .anim-badge:hover,
+[data-animation-engine="kinetic-spring"] .anim-icon:hover {
+  transform: rotate(-2deg) scale(1.05);
+}
+
+[data-animation-engine="kinetic-spring"] .anim-float {
+  animation: snap-rotate var(--anim-duration-slow) var(--anim-ease) both;
+  transition: transform 300ms var(--anim-ease);
+}
+
+[data-animation-engine="kinetic-spring"] .anim-float:hover {
+  transform: translate3d(0, -4px, 0) scale(1.03);
+}
+
+[data-animation-engine="kinetic-spring"] .anim-rule,
+[data-animation-engine="kinetic-spring"] .anim-line {
+  animation: spring-in var(--anim-duration) var(--anim-ease) both;
+  transition: transform 300ms var(--anim-ease);
+}
+
+/* ==========================================================================
+   ENGINE 4: velocity-burst (Athletics / High Energy)
+   - Rapid 200ms entry with 105% overshooting scale
+   - Slanted translateX slide-in from left/right alternating
+   - Aggressive scale burst on stats
+   ========================================================================== */
+[data-animation-engine="velocity-burst"] {
+  --anim-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --anim-hover-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --anim-duration: 200ms;
+  --anim-duration-fast: 160ms;
+  --anim-duration-slow: 260ms;
+  --anim-hover-duration: 180ms;
+  --anim-stagger: 40ms;
+  --anim-distance: 44px;
+  --anim-scale-overshoot: 1.05;
+}
+
+@keyframes velocity-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0) skewX(-6deg) scale(0.92);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(2px, 0, 0) skewX(1deg) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) skewX(0deg) scale(1);
+  }
+}
+
+@keyframes burst-scale {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slide-left {
+  0% {
+    opacity: 0;
+    transform: translate3d(-44px, 0, 0) skewX(-8deg);
+  }
+  72% {
+    opacity: 1;
+    transform: translate3d(4px, 0, 0) skewX(1deg) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) skewX(0deg) scale(1);
+  }
+}
+
+@keyframes slide-right {
+  0% {
+    opacity: 0;
+    transform: translate3d(44px, 0, 0) skewX(8deg);
+  }
+  72% {
+    opacity: 1;
+    transform: translate3d(-4px, 0, 0) skewX(-1deg) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) skewX(0deg) scale(1);
+  }
+}
+
+[data-animation-engine="velocity-burst"] .anim-reveal {
+  animation: velocity-enter var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="velocity-burst"] .anim-card {
+  animation: slide-left var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+  transition:
+    transform var(--anim-hover-duration) var(--anim-hover-ease),
+    box-shadow var(--anim-hover-duration) var(--anim-hover-ease);
+}
+
+[data-animation-engine="velocity-burst"] .anim-card:nth-child(even),
+[data-animation-engine="velocity-burst"] .anim-reveal:nth-child(even) {
+  animation-name: slide-right;
+}
+
+[data-animation-engine="velocity-burst"] .anim-card:hover {
+  transform: translate3d(0, -4px, 0) skewX(-2deg) scale(1.03);
+}
+
+[data-animation-engine="velocity-burst"] .anim-stat {
+  animation: burst-scale 240ms var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="velocity-burst"] .anim-hero-text {
+  animation: slide-left 220ms var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="velocity-burst"] .anim-badge,
+[data-animation-engine="velocity-burst"] .anim-icon {
+  animation: burst-scale var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="velocity-burst"] .anim-float {
+  animation: velocity-enter var(--anim-duration) var(--anim-ease) both;
+  transition: transform var(--anim-hover-duration) var(--anim-hover-ease);
+}
+
+[data-animation-engine="velocity-burst"] .anim-float:hover {
+  transform: skewX(-3deg) scale(1.05);
+}
+
+[data-animation-engine="velocity-burst"] .anim-rule,
+[data-animation-engine="velocity-burst"] .anim-line {
+  animation: slide-left var(--anim-duration) var(--anim-ease) both;
+}
+
+/* ==========================================================================
+   ENGINE 5: elastic-pop (Montessori / Primary)
+   - Playful rubber-band elasticity on icons and badges
+   - Gentle floating keyframe loop for hero graphics (+-6px translateY)
+   - Bouncy card entry
+   ========================================================================== */
+[data-animation-engine="elastic-pop"] {
+  --anim-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --anim-hover-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --anim-duration: 580ms;
+  --anim-duration-fast: 450ms;
+  --anim-duration-slow: 720ms;
+  --anim-hover-duration: 360ms;
+  --anim-stagger: 85ms;
+  --anim-distance: 22px;
+  --anim-float-distance: 6px;
+  --anim-float-duration: 4s;
+  --anim-scale-overshoot: 1.08;
+}
+
+@keyframes elastic-bounce {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.14, 0.88);
+  }
+  65% {
+    transform: scale(0.94, 1.06);
+  }
+  82% {
+    transform: scale(1.03, 0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes gentle-float {
+  0%,
+  100% {
+    transform: translate3d(0, -6px, 0);
+  }
+  50% {
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.84);
+  }
+  55% {
+    opacity: 1;
+    transform: translate3d(0, -5px, 0) scale(1.05);
+  }
+  80% {
+    transform: translate3d(0, 2px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes rubber-stretch {
+  0% {
+    transform: scale3d(1, 1, 1);
+  }
+  30% {
+    transform: scale3d(1.18, 0.84, 1);
+  }
+  45% {
+    transform: scale3d(0.88, 1.12, 1);
+  }
+  60% {
+    transform: scale3d(1.08, 0.94, 1);
+  }
+  78% {
+    transform: scale3d(0.98, 1.02, 1);
+  }
+  100% {
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+[data-animation-engine="elastic-pop"] .anim-reveal {
+  animation: pop-in var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="elastic-pop"] .anim-card {
+  animation: pop-in var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+  transition:
+    transform var(--anim-hover-duration) var(--anim-hover-ease),
+    box-shadow var(--anim-hover-duration) var(--anim-hover-ease);
+}
+
+[data-animation-engine="elastic-pop"] .anim-card:hover {
+  transform: translate3d(0, -6px, 0) scale(1.02);
+}
+
+[data-animation-engine="elastic-pop"] .anim-badge,
+[data-animation-engine="elastic-pop"] .anim-icon {
+  animation: elastic-bounce 650ms var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="elastic-pop"] .anim-badge:hover,
+[data-animation-engine="elastic-pop"] .anim-icon:hover {
+  animation: rubber-stretch 700ms ease both;
+}
+
+[data-animation-engine="elastic-pop"] .anim-float {
+  animation: gentle-float var(--anim-float-duration) ease-in-out infinite;
+}
+
+[data-animation-engine="elastic-pop"] .anim-stat {
+  animation: elastic-bounce 620ms var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="elastic-pop"] .anim-hero-text {
+  animation: pop-in var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="elastic-pop"] .anim-rule,
+[data-animation-engine="elastic-pop"] .anim-line {
+  animation: pop-in var(--anim-duration) var(--anim-ease) both;
+}
+
+/* ==========================================================================
+   ENGINE 6: architectural-fade (Nordic Minimalist)
+   - Strict opacity fades from 0 to 1 with zero coordinate drift
+   - Horizontal rule lines expand smoothly from 0% to 100% width on entry
+   - Ultra-subtle, restrained motion (800ms+ durations)
+   ========================================================================== */
+[data-animation-engine="architectural-fade"] {
+  --anim-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --anim-hover-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --anim-duration: 900ms;
+  --anim-duration-fast: 800ms;
+  --anim-duration-slow: 1200ms;
+  --anim-hover-duration: 800ms;
+  --anim-stagger: 140ms;
+  --anim-distance: 0px;
+  --anim-scale-overshoot: 1;
+}
+
+@keyframes pure-fade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes line-expand {
+  0% {
+    width: 0%;
+    opacity: 0;
+  }
+  100% {
+    width: 100%;
+    opacity: 1;
+  }
+}
+
+@keyframes subtle-reveal {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+[data-animation-engine="architectural-fade"] .anim-reveal {
+  animation: subtle-reveal var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="architectural-fade"] .anim-card {
+  animation: pure-fade var(--anim-duration) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+  transition:
+    opacity var(--anim-hover-duration) var(--anim-hover-ease),
+    border-color var(--anim-hover-duration) var(--anim-hover-ease),
+    background-color var(--anim-hover-duration) var(--anim-hover-ease);
+}
+
+[data-animation-engine="architectural-fade"] .anim-stat {
+  animation: pure-fade var(--anim-duration-slow) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="architectural-fade"] .anim-hero-text {
+  animation: subtle-reveal var(--anim-duration-slow) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="architectural-fade"] .anim-badge,
+[data-animation-engine="architectural-fade"] .anim-icon {
+  animation: pure-fade var(--anim-duration-fast) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+[data-animation-engine="architectural-fade"] .anim-float {
+  animation: pure-fade var(--anim-duration-slow) var(--anim-ease) both;
+}
+
+[data-animation-engine="architectural-fade"] .anim-rule,
+[data-animation-engine="architectural-fade"] .anim-line,
+[data-animation-engine="architectural-fade"] hr.anim-reveal {
+  animation: line-expand var(--anim-duration-slow) var(--anim-ease) both;
+  animation-delay: calc(var(--anim-index, 0) * var(--anim-stagger));
+}
+
+/* ==========================================================================
+   Accessibility: Reduced Motion Override
+   Disables all CSS animations and transitions when requested by the user.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  [data-animation-engine] *,
+  [data-animation-engine] *::before,
+  [data-animation-engine] *::after,
+  .anim-reveal,
+  .anim-reveal > *,
+  .anim-stat,
+  .anim-card,
+  .anim-card::before,
+  .anim-card::after,
+  .anim-hero-text,
+  .anim-badge,
+  .anim-icon,
+  .anim-float,
+  .anim-rule,
+  .anim-line,
+  .anim-section,
+  .anim-section::after {
+    animation: none !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+    clip-path: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+  }
+
+  [data-animation-engine="cyber-telemetry"] .anim-section::after {
+    display: none !important;
+  }
+
+  [data-animation-engine="architectural-fade"] .anim-rule,
+  [data-animation-engine="architectural-fade"] .anim-line,
+  [data-animation-engine="architectural-fade"] hr.anim-reveal {
+    width: 100%;
+  }
+}

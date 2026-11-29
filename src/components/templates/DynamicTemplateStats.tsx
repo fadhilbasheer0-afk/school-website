@@ -51,7 +51,8 @@ export const DynamicTemplateStats: React.FC<DynamicTemplateStatsProps> = ({
               <div
                 key={s.id || i}
                 onClick={isEditMode ? () => onEditStat?.(s, i) : undefined}
-                className={`p-4 rounded-xl bg-slate-950/70 border border-white/10 text-center space-y-1 relative group ${
+                style={{ "--anim-index": i } as React.CSSProperties}
+                className={`anim-stat p-4 rounded-xl bg-slate-950/70 border border-white/10 text-center space-y-1 relative group ${
                   isEditMode ? "hover:border-amber-400 cursor-pointer" : ""
                 }`}
               >
@@ -92,7 +93,7 @@ export const DynamicTemplateStats: React.FC<DynamicTemplateStatsProps> = ({
         className="relative z-20 -mt-10 max-w-6xl mx-auto px-6 mb-12"
       >
         <div
-          className="p-6 md:p-8 rounded-3xl bg-slate-950/90 backdrop-blur-xl border border-white/20 shadow-2xl"
+          className="anim-card p-6 md:p-8 rounded-3xl bg-slate-950/90 backdrop-blur-xl border border-white/20 shadow-2xl"
           style={{ backgroundColor: `${secondaryColor}F0` }}
         >
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 text-center text-white">
@@ -100,7 +101,10 @@ export const DynamicTemplateStats: React.FC<DynamicTemplateStatsProps> = ({
               <div
                 key={s.id || i}
                 onClick={isEditMode ? () => onEditStat?.(s, i) : undefined}
-                className={`flex flex-col items-center relative group ${isEditMode ? "p-2 rounded-xl hover:bg-white/10 cursor-pointer" : ""}`}
+                style={{ "--anim-index": i } as React.CSSProperties}
+                className={`anim-stat flex flex-col items-center relative group ${
+                  isEditMode ? "p-2 rounded-xl hover:bg-white/10 cursor-pointer" : ""
+                }`}
               >
                 {isEditMode && onDeleteStat && (
                   <button
@@ -142,7 +146,8 @@ export const DynamicTemplateStats: React.FC<DynamicTemplateStatsProps> = ({
             <div
               key={s.id || i}
               onClick={isEditMode ? () => onEditStat?.(s, i) : undefined}
-              className={`flex flex-col items-center relative group ${
+              style={{ "--anim-index": i } as React.CSSProperties}
+              className={`anim-stat flex flex-col items-center relative group ${
                 isEditMode ? "p-2 rounded-2xl hover:bg-white/10 cursor-pointer" : ""
               }`}
             >

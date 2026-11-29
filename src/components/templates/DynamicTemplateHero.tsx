@@ -67,22 +67,22 @@ export const DynamicTemplateHero: React.FC<DynamicTemplateHeroProps> = ({
             className={`lg:col-span-7 space-y-6 ${isEditMode ? "p-3 rounded-2xl hover:ring-2 hover:ring-amber-500/80 cursor-pointer" : ""}`}
           >
             {/* Telemetry Status Bar */}
-            <div className="inline-flex items-center gap-3 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-white/10 text-xs font-mono">
+            <div className="anim-badge inline-flex items-center gap-3 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-white/10 text-xs font-mono">
               <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: accentColor }} />
               <span className="text-white font-bold">{template.badge}</span>
               <span className="text-slate-500">•</span>
               <span style={{ color: accentColor }}>SYSTEMS ACTIVE</span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.1]">
+            <h1 className="anim-hero-text text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.1]">
               {headline}
             </h1>
 
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl font-sans">
+            <p className="anim-reveal text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl font-sans">
               {subtitle}
             </p>
 
-            <div className="flex flex-col sm:flex-row items-center gap-4 pt-3">
+            <div className="anim-reveal flex flex-col sm:flex-row items-center gap-4 pt-3">
               <Link href={ctaUrl} className="w-full sm:w-auto">
                 <button
                   type="button"
@@ -111,7 +111,7 @@ export const DynamicTemplateHero: React.FC<DynamicTemplateHeroProps> = ({
               className="absolute -inset-1 rounded-2xl opacity-40 blur-lg transition duration-500 group-hover:opacity-75"
               style={{ background: `linear-gradient(45deg, ${primaryColor}, ${accentColor})` }}
             />
-            <div className="relative rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl bg-slate-900">
+            <div className="anim-card relative rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl bg-slate-900">
               <img
                 src={imageUrl}
                 alt={`${tenant.name} Campus Facility`}
@@ -147,24 +147,24 @@ export const DynamicTemplateHero: React.FC<DynamicTemplateHeroProps> = ({
         {/* Centered Glassmorphic Acrylic Card */}
         <div
           onClick={isEditMode ? onEditHero : undefined}
-          className={`relative z-10 max-w-3xl w-full mx-auto text-center p-8 md:p-12 rounded-3xl bg-slate-950/80 backdrop-blur-xl border border-white/20 shadow-2xl space-y-6 ${
+          className={`anim-card relative z-10 max-w-3xl w-full mx-auto text-center p-8 md:p-12 rounded-3xl bg-slate-950/80 backdrop-blur-xl border border-white/20 shadow-2xl space-y-6 ${
             isEditMode ? "hover:ring-2 hover:ring-amber-500/80 cursor-pointer" : ""
           }`}
         >
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold uppercase tracking-wider text-white mx-auto">
+          <div className="anim-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold uppercase tracking-wider text-white mx-auto">
             <Trophy className="w-4 h-4" style={{ color: accentColor }} />
             <span>{template.badge} • Excellence in Leadership</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tight leading-tight">
+          <h1 className="anim-hero-text text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tight leading-tight">
             {headline}
           </h1>
 
-          <p className="text-sm md:text-base text-slate-300 leading-relaxed max-w-xl mx-auto">
+          <p className="anim-reveal text-sm md:text-base text-slate-300 leading-relaxed max-w-xl mx-auto">
             {subtitle}
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+          <div className="anim-reveal flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
             <Link href={ctaUrl}>
               <button
                 type="button"
@@ -203,21 +203,21 @@ export const DynamicTemplateHero: React.FC<DynamicTemplateHeroProps> = ({
             className={`lg:col-span-7 space-y-6 ${isEditMode ? "p-3 rounded-2xl hover:ring-2 hover:ring-amber-500/80 cursor-pointer" : ""}`}
           >
             <span
-              className="inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow"
+              className="anim-badge inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow"
               style={{ backgroundColor: accentColor, color: "#0f172a" }}
             >
               {template.badge}
             </span>
 
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-tight">
+            <h1 className="anim-hero-text text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-tight">
               {headline}
             </h1>
 
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+            <p className="anim-reveal text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
               {subtitle}
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-4 pt-2">
+            <div className="anim-reveal flex flex-col sm:flex-row gap-4 pt-2">
               <Link href={ctaUrl}>
                 <button
                   type="button"
@@ -243,7 +243,7 @@ export const DynamicTemplateHero: React.FC<DynamicTemplateHeroProps> = ({
             onClick={isEditMode ? onEditImage : undefined}
             className={`lg:col-span-5 relative ${isEditMode ? "cursor-pointer" : ""}`}
           >
-            <div className="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white/10 aspect-[4/3] bg-slate-900">
+            <div className="anim-float relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white/10 aspect-[4/3] bg-slate-900">
               <img
                 src={imageUrl}
                 alt={`${tenant.name} Campus`}
@@ -252,7 +252,7 @@ export const DynamicTemplateHero: React.FC<DynamicTemplateHeroProps> = ({
             </div>
             {/* Floating Achievement Badge Chip */}
             <div
-              className="absolute -bottom-4 -left-4 p-4 rounded-2xl shadow-2xl border border-white/20 text-white flex items-center gap-3 backdrop-blur-md"
+              className="anim-card absolute -bottom-4 -left-4 p-4 rounded-2xl shadow-2xl border border-white/20 text-white flex items-center gap-3 backdrop-blur-md"
               style={{ backgroundColor: `${secondaryColor}EE` }}
             >
               <div
@@ -285,7 +285,7 @@ export const DynamicTemplateHero: React.FC<DynamicTemplateHeroProps> = ({
           onClick={isEditMode ? onEditHero : undefined}
           className={`max-w-4xl mx-auto space-y-6 ${isEditMode ? "p-4 rounded-2xl hover:ring-2 hover:ring-amber-500/80 cursor-pointer" : ""}`}
         >
-          <div className="flex items-center justify-center gap-2">
+          <div className="anim-badge flex items-center justify-center gap-2">
             <span className="h-px w-10 bg-white/30" />
             <span
               className="text-xs uppercase font-extrabold tracking-widest px-2"
@@ -296,15 +296,15 @@ export const DynamicTemplateHero: React.FC<DynamicTemplateHeroProps> = ({
             <span className="h-px w-10 bg-white/30" />
           </div>
 
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-black tracking-tight leading-tight max-w-3xl mx-auto">
+          <h1 className="anim-hero-text text-3xl sm:text-5xl md:text-6xl font-black tracking-tight leading-tight max-w-3xl mx-auto">
             {headline}
           </h1>
 
-          <p className="text-sm md:text-base text-slate-400 max-w-2xl mx-auto leading-relaxed">
+          <p className="anim-reveal text-sm md:text-base text-slate-400 max-w-2xl mx-auto leading-relaxed">
             {subtitle}
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+          <div className="anim-reveal flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
             <Link href={ctaUrl}>
               <button
                 type="button"
@@ -342,20 +342,20 @@ export const DynamicTemplateHero: React.FC<DynamicTemplateHeroProps> = ({
           className={`lg:col-span-7 space-y-6 ${isEditMode ? "p-3 rounded-2xl hover:ring-2 hover:ring-amber-500/80 cursor-pointer" : ""}`}
         >
           {/* Admissions Open pill */}
-          <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-white">
+          <div className="anim-badge inline-flex items-center gap-2.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-white">
             <span className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: accentColor }} />
             <span>Admissions Open for 2026–27</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.1]">
+          <h1 className="anim-hero-text text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.1]">
             {headline}
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+          <p className="anim-reveal text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
             {subtitle}
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center gap-4 pt-2">
+          <div className="anim-reveal flex flex-col sm:flex-row items-center gap-4 pt-2">
             <Link href={ctaUrl} className="w-full sm:w-auto">
               <button
                 type="button"
@@ -381,7 +381,7 @@ export const DynamicTemplateHero: React.FC<DynamicTemplateHeroProps> = ({
           onClick={isEditMode ? onEditImage : undefined}
           className={`lg:col-span-5 w-full ${isEditMode ? "cursor-pointer group" : ""}`}
         >
-          <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-white/20 aspect-[4/3] bg-slate-900">
+          <div className="anim-card relative rounded-2xl overflow-hidden shadow-2xl border border-white/20 aspect-[4/3] bg-slate-900">
             <img
               src={imageUrl}
               alt={`${tenant.name} Campus`}

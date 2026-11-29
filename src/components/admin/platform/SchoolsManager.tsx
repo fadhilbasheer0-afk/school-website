@@ -454,6 +454,19 @@ export const SchoolsManager: React.FC<{ initialSchools: SchoolItem[] }> = ({
                 </div>
               </div>
 
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Initial Admin Password</label>
+                <input
+                  type="password"
+                  name="initialAdminPassword"
+                  placeholder="Set initial login password"
+                  className="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-amber-500"
+                />
+                <p className="mt-1 text-[11px] text-slate-400">
+                  The institution admin will use this email and password to log in at /school-admin/login
+                </p>
+              </div>
+
               {/* Brand Colors & Palette Section */}
               <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-3">
                 <div className="flex items-center justify-between">

@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 
 const structureLinks = [
-  { label: "Website Templates (30)", path: "/admin/templates", icon: Sparkles },
+  { label: "Custom Template & Design", path: "/admin/templates", icon: Sparkles },
   { label: "Pages & Navigation", path: "/admin/pages", icon: Layers },
   { label: "Homepage Sections", path: "/admin/sections", icon: LayoutGrid },
   { label: "Custom Pages", path: "/admin/custom-pages", icon: FileText },

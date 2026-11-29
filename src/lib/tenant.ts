@@ -15,6 +15,7 @@ export interface SchoolTheme {
   customCss?: string | null;
   templateId?: string;
   layoutStyle?: any;
+  animationEngine?: string;
 }
 
 export interface SchoolPageConfig {
@@ -213,11 +214,13 @@ async function fetchTenantFromDb(identifier: { slug?: string; id?: string; domai
 
     let templateId: string | undefined = undefined;
     let layoutStyle: any = undefined;
+    let animationEngine: string | undefined = undefined;
     if (theme?.custom_css) {
       try {
         const parsed = JSON.parse(theme.custom_css);
         if (parsed?.templateId) templateId = parsed.templateId;
         if (parsed?.layoutStyle) layoutStyle = parsed.layoutStyle;
+        if (parsed?.animationEngine) animationEngine = parsed.animationEngine;
       } catch {}
     }
 
@@ -244,6 +247,7 @@ async function fetchTenantFromDb(identifier: { slug?: string; id?: string; domai
         customCss: theme?.custom_css || null,
         templateId,
         layoutStyle,
+        animationEngine,
       },
     };
   } catch (err) {

@@ -5,8 +5,8 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { TemplateGallery } from "@/components/admin/templates/TemplateGallery";
 
 export const metadata = {
-  title: "Website Templates & Designs (30+)",
-  description: "Select from 30 unique institutional website templates and designs.",
+  title: "Website Templates & Design Studio (30+)",
+  description: "Select from 30 unique institutional website designs, customize palettes, and configure animation engines.",
 };
 
 export default async function AdminTemplatesPage() {
@@ -22,6 +22,7 @@ export default async function AdminTemplatesPage() {
     faviconUrl: null,
     bannerUrl: null,
     templateId: "classic-oxford",
+    animationEngine: "smooth-parallax",
   };
   let schoolName = "Your Institution";
   let schoolSlug = "default";
@@ -53,11 +54,13 @@ export default async function AdminTemplatesPage() {
       if (tData) {
         let templateId: string | undefined = undefined;
         let layoutStyle: any = undefined;
+        let animationEngine: string | undefined = undefined;
         if (tData.custom_css) {
           try {
             const parsed = JSON.parse(tData.custom_css);
             if (parsed?.templateId) templateId = parsed.templateId;
             if (parsed?.layoutStyle) layoutStyle = parsed.layoutStyle;
+            if (parsed?.animationEngine) animationEngine = parsed.animationEngine;
           } catch {}
         }
 
@@ -72,6 +75,7 @@ export default async function AdminTemplatesPage() {
           customCss: tData.custom_css || null,
           templateId: templateId || "classic-oxford",
           layoutStyle,
+          animationEngine: animationEngine || "smooth-parallax",
         };
       }
     } catch {

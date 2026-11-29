@@ -5,6 +5,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { getSchoolSettings } from "@/lib/content";
 import { resolveTenant, getSchoolPages, getSchoolCustomPages } from "@/lib/tenant";
+import { getTemplateById } from "@/lib/templates";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -55,12 +56,15 @@ export default async function RootLayout({
   const settings = await getSchoolSettings(tenant.id);
   const pages = await getSchoolPages(tenant.id);
   const customPages = await getSchoolCustomPages(tenant.id);
+  const activeTemplate = getTemplateById(tenant.theme.templateId || "classic-oxford");
+  const animationEngine = tenant.theme.animationEngine || activeTemplate.animationEngine || "smooth-parallax";
 
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased scroll-smooth`}
       data-template={tenant.theme.templateId || "classic-oxford"}
+      data-animation-engine={animationEngine}
       style={{
         "--tenant-primary": tenant.theme.primaryColor,
         "--tenant-secondary": tenant.theme.secondaryColor,

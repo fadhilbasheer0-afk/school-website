@@ -57,6 +57,7 @@ export async function createSchool(formData: FormData): Promise<ActionResult<{ i
     | "pro"
     | "enterprise";
   const initialAdminEmail = String(formData.get("initialAdminEmail") ?? "").trim();
+  const initialAdminPassword = String(formData.get("initialAdminPassword") ?? "").trim();
   const primaryColor = String(formData.get("primaryColor") ?? "").trim() || "#0f172a";
   const accentColor = String(formData.get("accentColor") ?? "").trim() || "#d97706";
 
@@ -226,6 +227,53 @@ export async function createSchool(formData: FormData): Promise<ActionResult<{ i
       is_platform_admin: false,
       invited_by: session.userId,
     });
+
+    // If initial admin password is also provided, provision the auth user and profile
+    if (initialAdminPassword) {
+      if (!serviceClient) {
+        console.error("[createSchool] Service role client unavailable; skipping initial admin auth user creation.");
+      } else {
+        try {
+          const { data: createdUserData, error: authErr } =
+            await serviceClient.auth.admin.createUser({
+              email: initialAdminEmail,
+              password: initialAdminPassword,
+              email_confirm: true,
+              user_metadata: {
+                role: "school_admin",
+                school_id: schoolId,
+                school_name: name,
+              },
+            });
+
+          if (authErr || !createdUserData?.user) {
+            console.error(
+              "[createSchool] Failed to create initial admin auth user:",
+              authErr?.message || "No user returned"
+            );
+          } else {
+            const authUser = createdUserData.user;
+            const { error: profileErr } = await serviceClient.from("profiles").upsert({
+              id: authUser.id,
+              email: initialAdminEmail,
+              full_name: `${name} Admin`,
+              role: "school_admin",
+              school_id: schoolId,
+              is_active: true,
+            });
+
+            if (profileErr) {
+              console.error(
+                "[createSchool] Failed to create initial admin profile:",
+                profileErr.message
+              );
+            }
+          }
+        } catch (err) {
+          console.error("[createSchool] Unexpected error creating initial admin user:", err);
+        }
+      }
+    }
   }
 
   await logAudit(
