@@ -48,18 +48,41 @@ export async function applyWebsiteTemplate(templateId: string): Promise<ActionRe
   try {
     const supabase = await createClient();
 
-    // 1. Update or Insert school_themes with template styling
-    const { error: themeError } = await supabase
+    // 1. Update or Insert school_themes with template styling safely
+    const { data: existingTheme } = await supabase
       .from("school_themes")
-      .upsert({
-        school_id: schoolId,
-        primary_color: template.primaryColor,
-        secondary_color: template.secondaryColor,
-        accent_color: template.accentColor,
-        font_family: template.fontFamily,
-        custom_css: customCssPayload,
-        updated_at: new Date().toISOString(),
-      });
+      .select("id")
+      .eq("school_id", schoolId)
+      .maybeSingle();
+
+    let themeError: any = null;
+    if (existingTheme?.id) {
+      const res = await supabase
+        .from("school_themes")
+        .update({
+          primary_color: template.primaryColor,
+          secondary_color: template.secondaryColor,
+          accent_color: template.accentColor,
+          font_family: template.fontFamily,
+          custom_css: customCssPayload,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("school_id", schoolId);
+      themeError = res.error;
+    } else {
+      const res = await supabase
+        .from("school_themes")
+        .insert({
+          school_id: schoolId,
+          primary_color: template.primaryColor,
+          secondary_color: template.secondaryColor,
+          accent_color: template.accentColor,
+          font_family: template.fontFamily,
+          custom_css: customCssPayload,
+          updated_at: new Date().toISOString(),
+        });
+      themeError = res.error;
+    }
 
     if (themeError) {
       console.error("[applyWebsiteTemplate] school_themes update error:", themeError);

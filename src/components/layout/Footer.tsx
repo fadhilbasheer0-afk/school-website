@@ -24,8 +24,9 @@ interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({ settings, pages, tenant }) => {
   const pathname = usePathname();
 
-  // Do not render the public site footer on any admin, platform-admin, or school-admin portals
+  // Do not render the public site footer on any admin portals, or on the platform root directory
   if (
+    pathname === "/" ||
     pathname?.startsWith("/admin") ||
     pathname?.startsWith("/platform-admin") ||
     pathname?.startsWith("/school-admin")

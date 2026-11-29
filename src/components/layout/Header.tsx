@@ -31,8 +31,9 @@ export const Header: React.FC<HeaderProps> = ({
   const [isScrolled, setIsScrolled] = useState(false);
   const pathname = usePathname();
 
-  // Do not render the public site header on any admin, platform-admin, or school-admin portals
+  // Do not render the public site header on any admin portals, or on the platform root directory
   if (
+    pathname === "/" ||
     pathname?.startsWith("/admin") ||
     pathname?.startsWith("/platform-admin") ||
     pathname?.startsWith("/school-admin")

@@ -41,21 +41,45 @@ export async function updateSchoolBranding(formData: FormData): Promise<ActionRe
 
   const supabase = await createClient();
 
-  // Update theme table
-  const { error } = await supabase
+  // Update theme table safely without unique constraint conflicts
+  const { data: existingTheme } = await supabase
     .from("school_themes")
-    .upsert({
-      school_id: schoolId,
-      primary_color: primaryColor,
-      secondary_color: secondaryColor,
-      accent_color: accentColor,
-      font_family: fontFamily,
-      logo_url: logoUrl || null,
-      favicon_url: faviconUrl || null,
-      updated_at: new Date().toISOString(),
-    });
+    .select("id")
+    .eq("school_id", schoolId)
+    .maybeSingle();
 
-  if (error) return fail(error.message);
+  let themeError: any = null;
+  if (existingTheme?.id) {
+    const res = await supabase
+      .from("school_themes")
+      .update({
+        primary_color: primaryColor,
+        secondary_color: secondaryColor,
+        accent_color: accentColor,
+        font_family: fontFamily,
+        logo_url: logoUrl || null,
+        favicon_url: faviconUrl || null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("school_id", schoolId);
+    themeError = res.error;
+  } else {
+    const res = await supabase
+      .from("school_themes")
+      .insert({
+        school_id: schoolId,
+        primary_color: primaryColor,
+        secondary_color: secondaryColor,
+        accent_color: accentColor,
+        font_family: fontFamily,
+        logo_url: logoUrl || null,
+        favicon_url: faviconUrl || null,
+        updated_at: new Date().toISOString(),
+      });
+    themeError = res.error;
+  }
+
+  if (themeError) return fail(themeError.message);
 
   // Sync colors and logo to schools and school_settings
   await supabase

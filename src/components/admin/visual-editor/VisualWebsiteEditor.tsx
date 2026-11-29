@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition, useRef } from "react";
+import React, { useState, useTransition, useRef, useMemo } from "react";
 import Link from "next/link";
 import {
   Sparkles,
@@ -74,8 +74,10 @@ import {
   restoreDeletedItem,
 } from "@/lib/admin/actions/visual-editor";
 import { togglePageEnabled, togglePageInNav } from "@/lib/admin/actions/pages";
-import { WEBSITE_TEMPLATES, type WebsiteTemplate, TEMPLATE_CATEGORIES } from "@/lib/templates";
+import { WEBSITE_TEMPLATES, type WebsiteTemplate, TEMPLATE_CATEGORIES, getTemplateById } from "@/lib/templates";
 import { applyWebsiteTemplate } from "@/lib/admin/actions/templates";
+import { DynamicTemplateHero } from "@/components/templates/DynamicTemplateHero";
+import { DynamicTemplateStats } from "@/components/templates/DynamicTemplateStats";
 import type { TenantContext, HomepageSectionConfig, SchoolPageConfig } from "@/lib/tenant";
 import type { SchoolSettings, AboutSection, AcademicData } from "@/lib/content";
 
@@ -155,6 +157,7 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
   const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
   const [templateCategory, setTemplateCategory] = useState("All Templates");
   const [activeTemplateId, setActiveTemplateId] = useState<string>(tenant.theme.templateId || "classic-oxford");
+  const currentTemplate = useMemo(() => getTemplateById(activeTemplateId), [activeTemplateId]);
 
   // Publish Status
   const [isPublishing, setIsPublishing] = useState(false);
@@ -1371,170 +1374,62 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
       {/* ═══════════════════ PAGE: HOME ═══════════════════ */}
       {activePage === "home" && (
         <div>
-          {/* ════════ 1 · EXACT HERO SECTION (MATCHING PUBLIC SITE) ════════ */}
-          <section
-            id="hero"
-            className="relative bg-slate-950 text-white overflow-hidden py-24 lg:py-32 px-6 md:px-8 border-b border-slate-900 group"
-          >
-            {/* radial glow */}
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950/40 via-slate-950/10 to-slate-950 pointer-events-none" />
+          {/* ════════ 1 · DYNAMIC TEMPLATE HERO SECTION (MATCHING PUBLIC SITE) ════════ */}
+          <DynamicTemplateHero
+            tenant={tenant}
+            template={currentTemplate}
+            headline={heroSlide.title || "Nurturing Minds, Inspiring Futures"}
+            subtitle={heroSlide.subtitle || "A welcoming learning community where academic growth, character development, and global citizenship come together."}
+            imageUrl={heroSlide.imageUrl || "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=1600&auto=format&fit=crop&q=80"}
+            ctaLabel={heroSlide.ctaLabel || "Apply for Admission"}
+            ctaUrl={heroSlide.ctaUrl || "/admissions"}
+            isEditMode={isEditMode}
+            onEditHero={() =>
+              openEditor(
+                "page_hero",
+                "main",
+                "Edit Hero Headline & Subtitle",
+                heroSlide.title || "",
+                heroSlide.subtitle || ""
+              )
+            }
+            onEditImage={() =>
+              openEditor(
+                "image",
+                "hero_image",
+                "Upload Hero Campus Photo",
+                heroSlide.imageUrl || "",
+                "Hero Banner"
+              )
+            }
+          />
 
-            <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center relative z-10">
-              {/* Left Column: School Identity, Headline & Buttons */}
-              <div className="lg:col-span-7 flex flex-col items-start text-left">
-                {/* School Identity Badge */}
-                <div
-                  onClick={() =>
-                    openEditor(
-                      "school_info",
-                      "identity",
-                      "Edit School Name, Motto & Contact",
-                      schoolInfo.name,
-                      schoolInfo.motto,
-                      schoolInfo.phone
-                    )
-                  }
-                  className={`flex items-center gap-3 mb-6 cursor-pointer ${
-                    isEditMode ? "hover:ring-2 hover:ring-amber-500/80 p-1.5 rounded-2xl transition-all" : ""
-                  }`}
-                  title="Click to edit school identity"
-                >
-                  <div
-                    className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg"
-                    style={{ backgroundColor: tenant.theme.primaryColor || "#0f172a" }}
-                  >
-                    <GraduationCap className="w-7 h-7" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-lg font-extrabold tracking-tight leading-none text-white">
-                      {schoolInfo.name}
-                    </span>
-                    <span
-                      className="text-[10px] uppercase font-semibold tracking-[0.2em] mt-0.5"
-                      style={{ color: tenant.theme.accentColor || "#d97706" }}
-                    >
-                      {schoolInfo.motto}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Admissions Open pill */}
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 mb-5 uppercase tracking-widest">
-                  Admissions Open for 2026–27
-                </span>
-
-                {/* Main Headline */}
-                <div
-                  onClick={() =>
-                    openEditor("page_hero", "home_hero", "Edit Main Headline & Subtitle", heroSlide.title || "", heroSlide.subtitle || "")
-                  }
-                  className={`cursor-pointer ${
-                    isEditMode ? "hover:ring-2 hover:ring-amber-500/80 p-2 rounded-2xl relative group/heroTitle transition-all" : ""
-                  }`}
-                >
-                  {isEditMode && (
-                    <span className="absolute -top-3 right-2 bg-amber-500 text-slate-950 font-bold text-[10px] px-2 py-0.5 rounded-full shadow opacity-0 group-hover/heroTitle:opacity-100 transition-opacity flex items-center gap-1">
-                      <Edit3 className="w-3 h-3" />
-                      <span>Click to edit text</span>
-                    </span>
-                  )}
-                  <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-[1.08] text-white">
-                    {heroSlide.title || `Empowering Future Leaders at ${schoolInfo.name}`}
-                  </h1>
-                  <p className="text-slate-400 mt-6 text-base md:text-lg leading-relaxed max-w-xl">
-                    {heroSlide.subtitle}
-                  </p>
-                </div>
-
-                {/* CTA Buttons */}
-                <div className="flex flex-col sm:flex-row gap-4 mt-8 w-full sm:w-auto">
-                  <div
-                    onClick={() =>
-                      openEditor("text", "hero_btn", "Edit Primary Button", heroSlide.ctaLabel || "Apply for Admission", heroSlide.ctaUrl || "/admissions")
-                    }
-                    className={`cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80 p-1 rounded-2xl" : ""}`}
-                  >
-                    <button
-                      type="button"
-                      className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-bold text-sm text-slate-950 shadow-xl inline-flex items-center justify-center gap-2"
-                      style={{ backgroundColor: tenant.theme.accentColor || "#d97706" }}
-                    >
-                      <span>{heroSlide.ctaLabel || "Apply for Admission"}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActivePage("about")}
-                    className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-bold text-sm text-white border border-slate-700 hover:bg-slate-900 transition-colors"
-                  >
-                    Explore Our Campus
-                  </button>
-                </div>
-              </div>
-
-              {/* Right Column: Campus Photo (Click to replace or upload!) */}
-              <div className="lg:col-span-5 w-full">
-                <div
-                  onClick={() => openEditor("image", "hero_image", "Change Campus Hero Photo", heroSlide.imageUrl || "")}
-                  className={`relative aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl shadow-slate-950/60 border border-slate-800 cursor-pointer group/heroPhoto ${
-                    isEditMode ? "hover:ring-4 hover:ring-amber-500 transition-all" : ""
-                  }`}
-                  title="Click to change or upload campus photo"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={heroSlide.imageUrl || "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=1600&auto=format&fit=crop&q=80"}
-                    alt={`${schoolInfo.name} Main Campus`}
-                    className="w-full h-full object-cover group-hover/heroPhoto:scale-105 transition-transform duration-500"
-                  />
-                  {isEditMode && (
-                    <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover/heroPhoto:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-2">
-                      <Camera className="w-5 h-5 text-amber-400" />
-                      <span>Click to upload or replace photo</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* ════════ 2 · EXACT STATISTICS BAR (MATCHING PUBLIC SITE) ════════ */}
-          <section
-            id="stats"
-            className="bg-slate-900 text-white py-12 px-6 md:px-8 border-b border-slate-800"
-          >
-            <div className="max-w-7xl mx-auto">
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 md:gap-6">
-                {stats.map((s) => (
-                  <div
-                    key={s.id}
-                    onClick={() => openEditor("stat", s.id, "Edit Statistic", s.value, s.label)}
-                    className={`flex flex-col items-center text-center cursor-pointer relative group/stat ${
-                      isEditMode ? "p-3 rounded-2xl hover:ring-2 hover:ring-amber-500 hover:bg-slate-800/60 transition-all" : ""
-                    }`}
-                  >
-                    {isEditMode && (
-                      <button
-                        type="button"
-                        onClick={(e) => handleDeleteItem("stat", s.id, e)}
-                        className="absolute -top-2 -right-2 p-1 rounded-full bg-rose-500 text-white hover:bg-rose-600 opacity-0 group-hover/stat:opacity-100 transition-opacity shadow"
-                        title="Delete statistic"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    )}
-                    <span className="text-3xl md:text-4xl font-black text-amber-500 tracking-tight">
-                      {s.value}
-                    </span>
-                    <span className="text-[11px] md:text-xs font-semibold text-slate-400 uppercase tracking-widest mt-2">
-                      {s.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
+          {/* ════════ 2 · DYNAMIC TEMPLATE STATISTICS BAR (MATCHING PUBLIC SITE) ════════ */}
+          <DynamicTemplateStats
+            template={currentTemplate}
+            stats={stats.map((s) => ({
+              id: s.id,
+              number: s.value,
+              value: s.value,
+              label: s.label,
+            }))}
+            isEditMode={isEditMode}
+            onEditStat={(s) =>
+              openEditor(
+                "stat",
+                s.id || "stat-1",
+                "Edit Statistic",
+                s.number || s.value || "100%",
+                s.label || "Metric"
+              )
+            }
+            onDeleteStat={(s) => {
+              if (s.id) {
+                const fakeEvent = { stopPropagation: () => {} } as React.MouseEvent;
+                handleDeleteItem("stat", s.id, fakeEvent);
+              }
+            }}
+          />
 
           {/* ════════ 3 · EXACT SCHOOL INTRODUCTION (MATCHING PUBLIC SITE) ════════ */}
           <section

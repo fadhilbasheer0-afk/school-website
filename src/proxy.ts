@@ -77,9 +77,22 @@ export async function proxy(request: NextRequest) {
     } else if (host) {
       const hostname = host.split(":")[0].toLowerCase();
       const parts = hostname.split(".");
-      if (parts.length > 2 && !["www", "admin", "platform", "api", "app"].includes(parts[0])) {
+      const isVercelDomain = hostname.endsWith(".vercel.app") || hostname.endsWith(".now.sh");
+
+      if (isVercelDomain) {
+        // E.g. mes-hss.school-website.vercel.app has 4 parts
+        if (parts.length > 3 && !["www", "admin", "platform", "api", "app"].includes(parts[0])) {
+          tenantSlug = parts[0];
+        }
+      } else if (hostname.endsWith(".localhost")) {
+        // E.g. mes-hss.localhost
+        if (parts.length >= 2 && !["www", "admin", "platform", "api", "app"].includes(parts[0])) {
+          tenantSlug = parts[0];
+        }
+      } else if (parts.length > 2 && !["www", "admin", "platform", "api", "app"].includes(parts[0])) {
+        // Custom domain subdomains e.g. school1.mysaas.com
         tenantSlug = parts[0];
-      } else if (!["localhost", "127.0.0.1"].includes(hostname) && parts.length >= 2) {
+      } else if (!["localhost", "127.0.0.1"].includes(hostname) && !isVercelDomain && parts.length >= 2) {
         tenantDomain = hostname;
       }
     }

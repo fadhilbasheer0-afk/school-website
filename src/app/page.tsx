@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   GraduationCap,
@@ -36,6 +37,12 @@ import {
   getGalleryImages,
 } from "@/lib/content";
 import { resolveTenant, getSchoolHomepageSections, getTenantUrl } from "@/lib/tenant";
+import { headers } from "next/headers";
+import { PlatformPortalView, type PlatformSchoolItem } from "@/components/home/PlatformPortalView";
+import { DynamicTemplateHero } from "@/components/templates/DynamicTemplateHero";
+import { DynamicTemplateStats } from "@/components/templates/DynamicTemplateStats";
+import { getTemplateById } from "@/lib/templates";
+import { createClient } from "@/lib/supabase/server";
 
 /* ─── static fallbacks ──────────────────────────────────── */
 
@@ -237,10 +244,102 @@ function achievementIcon(category: string) {
   return <Star className="w-6 h-6 text-emerald-500" />;
 }
 
+/* ─── page metadata ─────────────────────────────────────── */
+
+export async function generateMetadata(props?: {
+  params?: Promise<any>;
+  searchParams?: Promise<any>;
+  tenantSlug?: string;
+}): Promise<Metadata> {
+  const headerList = await headers();
+  const headerSlug = headerList.get("x-tenant-slug");
+  const activeSlug = props?.tenantSlug || headerSlug || null;
+
+  if (!activeSlug) {
+    return {
+      title: "School Platform Portal | Multi-Institution Educational Cloud",
+      description:
+        "Explore world-class academic institutions, digital campuses, and public school websites powered by the Unified Multi-Tenant Educational Platform.",
+    };
+  }
+
+  const tenant = await resolveTenant({ slug: activeSlug });
+  return {
+    title: `${tenant.name} | ${tenant.motto || "Excellence in Education"}`,
+    description: tenant.motto || `${tenant.name} provides modern academic pathways and leadership development.`,
+  };
+}
+
 /* ─── page component ────────────────────────────────────── */
 
-export default async function Home({ tenantSlug }: { tenantSlug?: string } = {}) {
-  const tenant = await resolveTenant(tenantSlug ? { slug: tenantSlug } : undefined);
+export default async function Home(props?: {
+  params?: Promise<any>;
+  searchParams?: Promise<any>;
+  tenantSlug?: string;
+}) {
+  const headerList = await headers();
+  const headerSlug = headerList.get("x-tenant-slug");
+  const activeSlug = props?.tenantSlug || headerSlug || null;
+
+  // ─── 1. If on the root domain without a dedicated school, render Platform Directory ───
+  if (!activeSlug) {
+    let schoolsList: PlatformSchoolItem[] = [];
+
+    try {
+      const supabase = await createClient();
+      const { data } = await supabase
+        .from("schools")
+        .select("id, name, slug, motto, logo_url, primary_color, accent_color, address")
+        .eq("is_active", true)
+        .order("name");
+
+      if (data && data.length > 0) {
+        schoolsList = data.map((s: any) => ({
+          id: s.id,
+          name: s.name,
+          slug: s.slug,
+          motto: s.motto,
+          logoUrl: s.logo_url,
+          primaryColor: s.primary_color,
+          accentColor: s.accent_color,
+          address: s.address,
+        }));
+      }
+    } catch (err) {
+      console.error("Failed to fetch schools for directory:", err);
+    }
+
+    if (schoolsList.length === 0) {
+      schoolsList = [
+        {
+          id: "99448b3f-fb96-4f31-99a8-0be9abfbff1d",
+          name: "MES HSS Mannarkkad",
+          slug: "mes-hss-mannarkkad",
+          motto: "Inspiring Growth, Academic Mastery & Global Citizenship",
+          logoUrl: null,
+          primaryColor: "#0f172a",
+          accentColor: "#d97706",
+          address: "Mannarkkad, Palakkad, Kerala",
+        },
+        {
+          id: "11111111-2222-3333-4444-555555555555",
+          name: "Apex Academy",
+          slug: "apex-academy",
+          motto: "Empowering Next-Generation Leaders & Innovators",
+          logoUrl: null,
+          primaryColor: "#064e3b",
+          accentColor: "#f59e0b",
+          address: "100 Academy Way, Apex Campus",
+        },
+      ];
+    }
+
+    return <PlatformPortalView schools={schoolsList} />;
+  }
+
+  // ─── 2. Dedicated Institution Website (Loaded by Slug or Subdomain) ───
+  const tenant = await resolveTenant({ slug: activeSlug });
+  const template = getTemplateById(tenant.theme.templateId || "classic-oxford");
   const homepageSections = await getSchoolHomepageSections(tenant.id);
   const isSectionEnabled = (key: string) =>
     homepageSections.find((s) => s.sectionKey === key)?.isEnabled ?? true;
@@ -319,113 +418,25 @@ export default async function Home({ tenantSlug }: { tenantSlug?: string } = {})
 
   return (
     <div className="w-full flex flex-col font-sans">
-      {/* ════════ 1 · HERO ════════ */}
+      {/* ════════ 1 · DYNAMIC TEMPLATE HERO ════════ */}
       {isSectionEnabled("hero") && (
-        <section
-          id="hero"
-          className="relative bg-slate-950 text-white overflow-hidden py-24 lg:py-32 px-6 md:px-8 border-b border-slate-900"
-        >
-          {/* radial glow */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950/40 via-slate-950/10 to-slate-950 pointer-events-none" />
-
-          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center relative z-10">
-            {/* left text */}
-            <div className="lg:col-span-7 flex flex-col items-start text-left">
-              {/* school identity */}
-              <div className="flex items-center gap-3 mb-6">
-                <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg"
-                  style={{
-                    backgroundColor: tenant.theme.primaryColor || "#0f172a",
-                  }}
-                >
-                  <GraduationCap className="w-7 h-7" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-lg font-extrabold tracking-tight leading-none text-white">
-                    {tenant.name}
-                  </span>
-                  <span
-                    className="text-[10px] uppercase font-semibold tracking-[0.2em] mt-0.5"
-                    style={{
-                      color: tenant.theme.accentColor || "#d97706",
-                    }}
-                  >
-                    {tenant.motto || "International Academy"}
-                  </span>
-                </div>
-              </div>
-
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 mb-5 uppercase tracking-widest">
-                Admissions Open for 2026–27
-              </span>
-
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-[1.08] text-white">
-                {hero.title || `Empowering Future Leaders at ${tenant.name}`}
-              </h1>
-
-              <p className="text-slate-400 mt-6 text-base md:text-lg leading-relaxed max-w-xl">
-                {heroSubtitle}
-              </p>
-
-              {/* CTA buttons */}
-              <div className="flex flex-col sm:flex-row gap-4 mt-8 w-full sm:w-auto">
-                <Link href={getTenantUrl(tenant, heroCtaUrl || "/admissions")}>
-                  <Button
-                    variant="secondary"
-                    size="lg"
-                    className="w-full sm:w-auto justify-center"
-                  >
-                    {heroCtaLabel}
-                  </Button>
-                </Link>
-                <Link href={getTenantUrl(tenant, "/about")}>
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    className="w-full sm:w-auto justify-center text-white border-slate-700 hover:bg-slate-900"
-                  >
-                    Explore Our Campus
-                  </Button>
-                </Link>
-              </div>
-            </div>
-
-            {/* right hero image */}
-            <div className="lg:col-span-5 w-full">
-              <ImagePlaceholder
-                label={`${tenant.name} Main Campus — Front Entrance and Academic Block`}
-                src={heroImage}
-                aspectRatio="aspect-[4/3]"
-                className="shadow-2xl shadow-slate-950/60 border-slate-800"
-                icon={<Building className="w-12 h-12 text-slate-600" />}
-              />
-            </div>
-          </div>
-        </section>
+        <DynamicTemplateHero
+          tenant={tenant}
+          template={template}
+          headline={hero.title || `Empowering Future Leaders at ${tenant.name}`}
+          subtitle={heroSubtitle}
+          imageUrl={heroImage || "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=1600&auto=format&fit=crop&q=80"}
+          ctaLabel={heroCtaLabel}
+          ctaUrl={getTenantUrl(tenant, heroCtaUrl || "/admissions")}
+        />
       )}
 
-      {/* ════════ 2 · STATISTICS ════════ */}
+      {/* ════════ 2 · DYNAMIC TEMPLATE STATISTICS ════════ */}
       {isSectionEnabled("stats") && (
-        <section
-          id="stats"
-          className="bg-slate-900 text-white py-12 px-6 md:px-8 border-b border-slate-800"
-        >
-          <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 md:gap-6">
-              {statItems.map((s, i) => (
-                <div key={i} className="flex flex-col items-center text-center">
-                  <span className="text-3xl md:text-4xl font-black text-amber-500 tracking-tight">
-                    {s.number}
-                  </span>
-                  <span className="text-[11px] md:text-xs font-semibold text-slate-400 uppercase tracking-widest mt-2">
-                    {s.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        <DynamicTemplateStats
+          template={template}
+          stats={statItems}
+        />
       )}
 
       {/* ════════ 3 · SCHOOL INTRODUCTION ════════ */}
