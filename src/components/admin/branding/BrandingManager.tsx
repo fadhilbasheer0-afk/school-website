@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
+import Link from "next/link";
 import {
   Palette,
   Save,
@@ -8,6 +9,7 @@ import {
   Sparkles,
   Loader2,
   Check,
+  ArrowRight,
 } from "lucide-react";
 import { updateSchoolBranding } from "@/lib/admin/actions/branding";
 import { useToast } from "@/components/admin/ui";
@@ -62,6 +64,28 @@ export const BrandingManager: React.FC<{ initialTheme: SchoolTheme; schoolName: 
           Customize your institution&rsquo;s color scheme, official typography, logo, and favicon.
           Branding changes apply across the header, footer, hero banners, and buttons.
         </p>
+      </div>
+
+      {/* 30+ Templates Callout Banner */}
+      <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-amber-500" />
+            <span className="font-extrabold text-sm text-slate-900 dark:text-white">
+              Explore 30+ Complete Website Templates & Designs
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Looking for a complete design overhaul? Choose from 30 handcrafted school templates with instant 1-click apply.
+          </p>
+        </div>
+        <Link
+          href="/admin/templates"
+          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shrink-0 transition-colors shadow-sm flex items-center gap-1.5"
+        >
+          <span>View All 30 Templates</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

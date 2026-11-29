@@ -13,6 +13,8 @@ export interface SchoolTheme {
   faviconUrl: string | null;
   bannerUrl: string | null;
   customCss?: string | null;
+  templateId?: string;
+  layoutStyle?: any;
 }
 
 export interface SchoolPageConfig {
@@ -209,6 +211,16 @@ async function fetchTenantFromDb(identifier: { slug?: string; id?: string; domai
       .eq("school_id", school.id)
       .maybeSingle();
 
+    let templateId: string | undefined = undefined;
+    let layoutStyle: any = undefined;
+    if (theme?.custom_css) {
+      try {
+        const parsed = JSON.parse(theme.custom_css);
+        if (parsed?.templateId) templateId = parsed.templateId;
+        if (parsed?.layoutStyle) layoutStyle = parsed.layoutStyle;
+      } catch {}
+    }
+
     return {
       id: school.id,
       slug: school.slug,
@@ -230,6 +242,8 @@ async function fetchTenantFromDb(identifier: { slug?: string; id?: string; domai
         faviconUrl: theme?.favicon_url || school.favicon_url || null,
         bannerUrl: theme?.banner_url || null,
         customCss: theme?.custom_css || null,
+        templateId,
+        layoutStyle,
       },
     };
   } catch (err) {

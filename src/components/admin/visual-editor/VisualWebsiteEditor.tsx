@@ -74,6 +74,8 @@ import {
   restoreDeletedItem,
 } from "@/lib/admin/actions/visual-editor";
 import { togglePageEnabled, togglePageInNav } from "@/lib/admin/actions/pages";
+import { WEBSITE_TEMPLATES, type WebsiteTemplate, TEMPLATE_CATEGORIES } from "@/lib/templates";
+import { applyWebsiteTemplate } from "@/lib/admin/actions/templates";
 import type { TenantContext, HomepageSectionConfig, SchoolPageConfig } from "@/lib/tenant";
 import type { SchoolSettings, AboutSection, AcademicData } from "@/lib/content";
 
@@ -148,6 +150,11 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
   // Restore Elements Drawer / Modal
   const [isRestoreOpen, setIsRestoreOpen] = useState(false);
   const [deletedTrash, setDeletedTrash] = useState<DeletedItemTracker[]>([]);
+
+  // Website Templates & Designs (30) Modal State
+  const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
+  const [templateCategory, setTemplateCategory] = useState("All Templates");
+  const [activeTemplateId, setActiveTemplateId] = useState<string>(tenant.theme.templateId || "classic-oxford");
 
   // Publish Status
   const [isPublishing, setIsPublishing] = useState(false);
@@ -1140,6 +1147,17 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
                   {totalHiddenCount}
                 </span>
               )}
+            </button>
+
+            {/* 30+ Templates Selector Button */}
+            <button
+              type="button"
+              onClick={() => setIsTemplatesOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-amber-500/10 hover:from-amber-500/30 hover:to-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-extrabold transition-all shadow-sm"
+              title="Change Website Template & Design (30 Unique Styles)"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden sm:inline">Templates (30)</span>
             </button>
 
             {/* Edit / Preview Toggle */}
@@ -2827,6 +2845,136 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
               >
                 Close
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ────────────────────────────────────────────────────────── */}
+      {/* 6. 30 WEBSITE TEMPLATES & DESIGNS QUICK SWITCHER MODAL     */}
+      {/* ────────────────────────────────────────────────────────── */}
+      {isTemplatesOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-4xl shadow-2xl p-6 text-white max-h-[85vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base text-white">Choose Website Template & Design</h3>
+                  <p className="text-xs text-slate-400">
+                    Switch between 30 distinct institutional designs with 1 click.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/admin/templates"
+                  className="text-xs font-bold text-amber-400 hover:underline flex items-center gap-1"
+                >
+                  <span>Full Showroom</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setIsTemplatesOpen(false)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-4 mb-4 scrollbar-none">
+              {TEMPLATE_CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setTemplateCategory(cat)}
+                  className={`px-3 py-1 rounded-xl text-xs font-extrabold shrink-0 transition-colors ${
+                    templateCategory === cat
+                      ? "bg-amber-500 text-slate-950 shadow"
+                      : "bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            {/* Grid of templates */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {WEBSITE_TEMPLATES.filter(
+                (t) => templateCategory === "All Templates" || t.category === templateCategory
+              ).map((tmpl) => {
+                const isActive = tmpl.id === activeTemplateId;
+                return (
+                  <div
+                    key={tmpl.id}
+                    className={`rounded-2xl border p-4 flex flex-col justify-between space-y-3 transition-all ${
+                      isActive
+                        ? "bg-slate-950 border-amber-500 ring-2 ring-amber-500/20"
+                        : "bg-slate-950 border-slate-800 hover:border-slate-700"
+                    }`}
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span
+                          className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full"
+                          style={{ backgroundColor: tmpl.accentColor, color: "#0f172a" }}
+                        >
+                          {tmpl.badge}
+                        </span>
+                        {isActive && (
+                          <span className="text-[10px] font-bold text-emerald-400 flex items-center gap-1">
+                            <Check className="w-3 h-3" /> Active
+                          </span>
+                        )}
+                      </div>
+                      <h4 className="font-extrabold text-sm text-white leading-tight">{tmpl.name}</h4>
+                      <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
+                        {tmpl.description}
+                      </p>
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-800 flex items-center justify-between">
+                      <div className="flex items-center gap-1">
+                        <span className="w-3.5 h-3.5 rounded-full border border-white/20" style={{ backgroundColor: tmpl.primaryColor }} />
+                        <span className="w-3.5 h-3.5 rounded-full border border-white/20" style={{ backgroundColor: tmpl.secondaryColor }} />
+                        <span className="w-3.5 h-3.5 rounded-full border border-white/20" style={{ backgroundColor: tmpl.accentColor }} />
+                        <span className="text-[10px] text-slate-500 uppercase ml-1 font-mono">{tmpl.fontFamily}</span>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={isActive || isPending}
+                        onClick={async () => {
+                          const res = await applyWebsiteTemplate(tmpl.id);
+                          if (res.ok) {
+                            setActiveTemplateId(tmpl.id);
+                            tenant.theme.primaryColor = tmpl.primaryColor;
+                            tenant.theme.secondaryColor = tmpl.secondaryColor;
+                            tenant.theme.accentColor = tmpl.accentColor;
+                            tenant.theme.fontFamily = tmpl.fontFamily;
+                            tenant.theme.templateId = tmpl.id;
+                            flashSaved(`Applied "${tmpl.name}" template design!`);
+                            setIsTemplatesOpen(false);
+                          }
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
+                          isActive
+                            ? "bg-slate-800 text-slate-400 cursor-default"
+                            : "bg-amber-500 hover:bg-amber-400 text-slate-950 shadow"
+                        }`}
+                      >
+                        {isActive ? "Active" : "Apply"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
