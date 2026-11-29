@@ -14,10 +14,34 @@ const AUTH_PAGES = [
   "/login",
 ];
 
+const RESERVED_ROOT_ROUTES = new Set([
+  "",
+  "about",
+  "academics",
+  "activities",
+  "admin",
+  "admissions",
+  "api",
+  "contact",
+  "events",
+  "facilities",
+  "faculty",
+  "gallery",
+  "login",
+  "news",
+  "p",
+  "platform-admin",
+  "robots.txt",
+  "s",
+  "school-admin",
+  "sitemap.xml",
+  "_next",
+]);
+
 /**
  * Multi-tenant routing proxy & Auth guard.
  *
- * 1. Resolves tenant from hostname (subdomain / custom domain) or /s/:slug path.
+ * 1. Resolves tenant from hostname (subdomain / custom domain), /s/:slug path, or /:schoolSlug path.
  * 2. Injects `x-tenant-slug` and `x-tenant-domain` request headers.
  * 3. Guards /admin and /platform-admin protected paths.
  * 4. Refreshes Supabase auth cookies.
@@ -30,6 +54,7 @@ export async function proxy(request: NextRequest) {
   // ─── 1. Tenant Resolution ──────────────────────────────────────────
   let tenantSlug: string | null = null;
   let tenantDomain: string | null = null;
+  let rewriteToPath: string | null = null;
 
   // Check /s/:slug prefix
   const sPathMatch = pathname.match(/^\/s\/([a-zA-Z0-9_-]+)(.*)/);
@@ -37,13 +62,26 @@ export async function proxy(request: NextRequest) {
     tenantSlug = sPathMatch[1].toLowerCase();
   } else if (searchParams.has("school")) {
     tenantSlug = searchParams.get("school")!.toLowerCase();
-  } else if (host) {
-    const hostname = host.split(":")[0].toLowerCase();
-    const parts = hostname.split(".");
-    if (parts.length > 2 && !["www", "admin", "platform", "api", "app"].includes(parts[0])) {
-      tenantSlug = parts[0];
-    } else if (!["localhost", "127.0.0.1"].includes(hostname) && parts.length >= 2) {
-      tenantDomain = hostname;
+  } else {
+    // Check if the root pathname is a direct school name (e.g. /mes-hss-mannarkkad or /apex-academy)
+    const firstSegment = pathname.split("/")[1]?.toLowerCase() || "";
+    const rest = pathname.slice(firstSegment.length + 1) || "";
+
+    if (
+      firstSegment &&
+      !RESERVED_ROOT_ROUTES.has(firstSegment) &&
+      !firstSegment.includes(".")
+    ) {
+      tenantSlug = firstSegment;
+      rewriteToPath = `/s/${firstSegment}${rest}`;
+    } else if (host) {
+      const hostname = host.split(":")[0].toLowerCase();
+      const parts = hostname.split(".");
+      if (parts.length > 2 && !["www", "admin", "platform", "api", "app"].includes(parts[0])) {
+        tenantSlug = parts[0];
+      } else if (!["localhost", "127.0.0.1"].includes(hostname) && parts.length >= 2) {
+        tenantDomain = hostname;
+      }
     }
   }
 
@@ -51,9 +89,18 @@ export async function proxy(request: NextRequest) {
   if (tenantDomain) requestHeaders.set("x-tenant-domain", tenantDomain);
   requestHeaders.set("x-pathname", pathname);
 
-  const response = NextResponse.next({
-    request: { headers: requestHeaders },
-  });
+  let response: NextResponse;
+  if (rewriteToPath) {
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = rewriteToPath;
+    response = NextResponse.rewrite(rewriteUrl, {
+      request: { headers: requestHeaders },
+    });
+  } else {
+    response = NextResponse.next({
+      request: { headers: requestHeaders },
+    });
+  }
 
   // ─── 2. Auth Guard & Session Refresh ──────────────────────────────
   if (!isSupabaseConfigured) {

@@ -1201,8 +1201,57 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
       {/* ────────────────────────────────────────────────────────── */}
       {/* 2. LIVE WEBSITE HEADER / NAVBAR (SYNCED WITH SCHOOL_PAGES) */}
       {/* ────────────────────────────────────────────────────────── */}
-      <nav className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-4 sticky top-[57px] z-40 shadow-sm">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+      {/* ────────────────────────────────────────────────────────── */}
+      {/* 2. EXACT ORIGINAL WEBSITE HEADER (SYNCED & LIVE-EDITABLE)  */}
+      {/* ────────────────────────────────────────────────────────── */}
+      <header className="w-full bg-white dark:bg-slate-950 border-b border-slate-100 dark:border-slate-900 sticky top-[49px] z-40 shadow-sm">
+        {/* Top Utility Bar */}
+        <div className="hidden lg:flex w-full bg-slate-950 text-slate-300 py-2 px-6 md:px-8 text-xs justify-between items-center border-b border-slate-900">
+          <div className="flex items-center gap-6">
+            <div
+              onClick={() => openEditor("school_info", "phone", "Edit Contact Phone", schoolInfo.name, schoolInfo.motto, schoolInfo.phone)}
+              className={`flex items-center gap-2 cursor-pointer ${isEditMode ? "hover:text-amber-400 p-0.5 rounded transition-colors" : ""}`}
+              title="Click to edit contact phone"
+            >
+              <Phone className="w-3.5 h-3.5 text-amber-500" />
+              <span>{schoolInfo.phone}</span>
+            </div>
+            <div
+              onClick={() => openEditor("school_info", "email", "Edit Contact Email", schoolInfo.name, schoolInfo.motto, schoolInfo.phone)}
+              className={`flex items-center gap-2 cursor-pointer ${isEditMode ? "hover:text-amber-400 p-0.5 rounded transition-colors" : ""}`}
+              title="Click to edit contact email"
+            >
+              <Mail className="w-3.5 h-3.5 text-amber-500" />
+              <span>{schoolInfo.email}</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-6 font-medium">
+            <button
+              type="button"
+              onClick={() => setActivePage("admissions")}
+              className={`hover:text-amber-400 transition-colors ${activePage === "admissions" ? "text-amber-400 font-bold" : "text-slate-300"}`}
+            >
+              Admissions Open 2026–27
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePage("news")}
+              className={`hover:text-amber-400 transition-colors ${activePage === "news" ? "text-amber-400 font-bold" : "text-slate-300"}`}
+            >
+              News Bulletins
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePage("contact")}
+              className={`hover:text-amber-400 transition-colors ${activePage === "contact" ? "text-amber-400 font-bold" : "text-slate-300"}`}
+            >
+              Contact Us
+            </button>
+          </div>
+        </div>
+
+        {/* Main Navbar */}
+        <nav className="w-full py-4 px-6 md:px-8 flex items-center justify-between">
           {/* Logo & School Name */}
           <div
             onClick={() =>
@@ -1215,8 +1264,8 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
                 schoolInfo.phone
               )
             }
-            className={`flex items-center gap-3 p-1.5 rounded-2xl cursor-pointer ${
-              isEditMode ? "hover:ring-2 hover:ring-amber-500/80 group" : ""
+            className={`flex items-center gap-3 cursor-pointer group ${
+              isEditMode ? "p-1.5 rounded-2xl hover:ring-2 hover:ring-amber-500/80 transition-all" : ""
             }`}
           >
             <div
@@ -1225,51 +1274,46 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
             >
               <GraduationCap className="w-6 h-6" />
             </div>
-            <div>
-              <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white block">
+            <div className="flex flex-col">
+              <span className="font-extrabold text-lg md:text-xl tracking-tight text-slate-900 dark:text-white leading-none">
                 {schoolInfo.name}
               </span>
-              <span className="text-xs text-slate-500 dark:text-slate-400 block -mt-0.5">
+              <span
+                className="text-[10px] uppercase font-semibold tracking-widest mt-1"
+                style={{ color: tenant.theme.accentColor || "#d97706" }}
+              >
                 {schoolInfo.motto}
               </span>
             </div>
             {isEditMode && (
-              <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity ml-2">
-                (Click to edit name/motto)
+              <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity ml-1">
+                (Click to edit)
               </span>
             )}
           </div>
 
-          {/* Interactive Navigation Links: Synchronized with Supabase school_pages */}
-          <div className="hidden md:flex items-center gap-4 text-xs font-bold text-slate-600 dark:text-slate-300">
+          {/* Desktop Navigation Links */}
+          <div className="hidden lg:flex items-center gap-6">
             {visibleNavPages.map((p) => {
-              if (p.id === "admissions") {
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setActivePage("admissions")}
-                    className="px-4 py-2 rounded-xl text-white font-bold shadow-md cursor-pointer transition-transform hover:scale-105"
-                    style={{ backgroundColor: tenant.theme.accentColor || "#d97706" }}
-                  >
-                    Admissions Open
-                  </button>
-                );
-              }
-
               const isActive = activePage === p.id;
               return (
                 <div key={p.id} className="relative group/navItem flex items-center">
                   <button
                     type="button"
                     onClick={() => setActivePage(p.id)}
-                    className={`pb-1 transition-all cursor-pointer ${
+                    className={`relative py-1.5 text-sm font-semibold tracking-wide transition-colors ${
                       isActive
-                        ? "text-amber-600 dark:text-amber-400 border-b-2 border-amber-500 font-extrabold"
-                        : "hover:text-slate-900 dark:hover:text-white"
+                        ? "text-amber-600 dark:text-amber-400 font-bold"
+                        : "text-slate-700 dark:text-slate-200 hover:text-amber-600 dark:hover:text-amber-400"
                     }`}
                   >
-                    {p.label}
+                    <span>{p.label}</span>
+                    {isActive && (
+                      <span
+                        className="absolute bottom-0 left-0 w-full h-0.5 rounded-full"
+                        style={{ backgroundColor: tenant.theme.accentColor || "#d97706" }}
+                      />
+                    )}
                   </button>
 
                   {/* Hide Page Quick Button (Only in Edit Mode) */}
@@ -1287,8 +1331,20 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
               );
             })}
           </div>
-        </div>
-      </nav>
+
+          {/* Header Action Button */}
+          <div className="hidden lg:flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setActivePage("admissions")}
+              className="px-5 py-2.5 rounded-xl font-bold text-xs text-white shadow-md transition-transform hover:scale-105"
+              style={{ backgroundColor: tenant.theme.accentColor || "#d97706" }}
+            >
+              Apply Online
+            </button>
+          </div>
+        </nav>
+      </header>
 
       {/* ────────────────────────────────────────────────────────── */}
       {/* 3. DYNAMIC VISUAL CANVAS (BASED ON ACTIVE PAGE)             */}
@@ -1297,92 +1353,164 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
       {/* ═══════════════════ PAGE: HOME ═══════════════════ */}
       {activePage === "home" && (
         <div>
-          {/* Hero Banner */}
-          <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950 text-white py-24 px-6 group">
-            {isEditMode && (
-              <div className="absolute top-4 right-4 z-20 flex items-center gap-1.5 bg-slate-900/90 backdrop-blur border border-amber-500/40 rounded-xl p-1.5 shadow-xl">
-                <span className="text-[10px] font-bold text-amber-400 px-2 uppercase tracking-wider">Hero Banner</span>
-                <button
-                  type="button"
-                  onClick={() => openEditor("image", "hero_image", "Change Banner Photo", heroSlide.imageUrl || "")}
-                  className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-800"
-                  title="Change Background Photo"
-                >
-                  <Camera className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
+          {/* ════════ 1 · EXACT HERO SECTION (MATCHING PUBLIC SITE) ════════ */}
+          <section
+            id="hero"
+            className="relative bg-slate-950 text-white overflow-hidden py-24 lg:py-32 px-6 md:px-8 border-b border-slate-900 group"
+          >
+            {/* radial glow */}
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950/40 via-slate-950/10 to-slate-950 pointer-events-none" />
 
-            <div
-              className="absolute inset-0 opacity-20 bg-cover bg-center pointer-events-none"
-              style={{ backgroundImage: `url(${heroSlide.imageUrl})` }}
-            />
-
-            <div className="max-w-4xl mx-auto text-center relative z-10 space-y-6">
-              <div
-                onClick={() => openEditor("page_hero", "home_hero", "Edit Main Headline & Subtitle", heroSlide.title || "", heroSlide.subtitle || "")}
-                className={`p-2 rounded-2xl transition-all cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80 hover:bg-white/5 relative group/item" : ""}`}
-              >
-                {isEditMode && (
-                  <span className="absolute -top-3 right-4 bg-amber-500 text-slate-950 font-bold text-[10px] px-2 py-0.5 rounded-full shadow opacity-0 group-hover/item:opacity-100 transition-opacity flex items-center gap-1">
-                    <Edit3 className="w-3 h-3" />
-                    <span>Click to edit text</span>
-                  </span>
-                )}
-                <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-tight">
-                  {heroSlide.title}
-                </h1>
-                <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed mt-4">
-                  {heroSlide.subtitle}
-                </p>
-              </div>
-
-              <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
+            <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center relative z-10">
+              {/* Left Column: School Identity, Headline & Buttons */}
+              <div className="lg:col-span-7 flex flex-col items-start text-left">
+                {/* School Identity Badge */}
                 <div
-                  onClick={() => openEditor("text", "hero_btn", "Edit Button Label & Link", heroSlide.ctaLabel || "Apply for Admission", heroSlide.ctaUrl || "/admissions")}
-                  className={`p-1.5 rounded-2xl cursor-pointer transition-all ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80 relative" : ""}`}
+                  onClick={() =>
+                    openEditor(
+                      "school_info",
+                      "identity",
+                      "Edit School Name, Motto & Contact",
+                      schoolInfo.name,
+                      schoolInfo.motto,
+                      schoolInfo.phone
+                    )
+                  }
+                  className={`flex items-center gap-3 mb-6 cursor-pointer ${
+                    isEditMode ? "hover:ring-2 hover:ring-amber-500/80 p-1.5 rounded-2xl transition-all" : ""
+                  }`}
+                  title="Click to edit school identity"
                 >
-                  <span
-                    className="px-8 py-3.5 rounded-xl font-extrabold text-sm text-slate-950 shadow-xl inline-flex items-center gap-2"
-                    style={{ backgroundColor: tenant.theme.accentColor || "#d97706" }}
+                  <div
+                    className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg"
+                    style={{ backgroundColor: tenant.theme.primaryColor || "#0f172a" }}
                   >
-                    <span>{heroSlide.ctaLabel || "Apply for Admission"}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </span>
+                    <GraduationCap className="w-7 h-7" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-lg font-extrabold tracking-tight leading-none text-white">
+                      {schoolInfo.name}
+                    </span>
+                    <span
+                      className="text-[10px] uppercase font-semibold tracking-[0.2em] mt-0.5"
+                      style={{ color: tenant.theme.accentColor || "#d97706" }}
+                    >
+                      {schoolInfo.motto}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Admissions Open pill */}
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 mb-5 uppercase tracking-widest">
+                  Admissions Open for 2026–27
+                </span>
+
+                {/* Main Headline */}
+                <div
+                  onClick={() =>
+                    openEditor("page_hero", "home_hero", "Edit Main Headline & Subtitle", heroSlide.title || "", heroSlide.subtitle || "")
+                  }
+                  className={`cursor-pointer ${
+                    isEditMode ? "hover:ring-2 hover:ring-amber-500/80 p-2 rounded-2xl relative group/heroTitle transition-all" : ""
+                  }`}
+                >
+                  {isEditMode && (
+                    <span className="absolute -top-3 right-2 bg-amber-500 text-slate-950 font-bold text-[10px] px-2 py-0.5 rounded-full shadow opacity-0 group-hover/heroTitle:opacity-100 transition-opacity flex items-center gap-1">
+                      <Edit3 className="w-3 h-3" />
+                      <span>Click to edit text</span>
+                    </span>
+                  )}
+                  <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-[1.08] text-white">
+                    {heroSlide.title || `Empowering Future Leaders at ${schoolInfo.name}`}
+                  </h1>
+                  <p className="text-slate-400 mt-6 text-base md:text-lg leading-relaxed max-w-xl">
+                    {heroSlide.subtitle}
+                  </p>
+                </div>
+
+                {/* CTA Buttons */}
+                <div className="flex flex-col sm:flex-row gap-4 mt-8 w-full sm:w-auto">
+                  <div
+                    onClick={() =>
+                      openEditor("text", "hero_btn", "Edit Primary Button", heroSlide.ctaLabel || "Apply for Admission", heroSlide.ctaUrl || "/admissions")
+                    }
+                    className={`cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80 p-1 rounded-2xl" : ""}`}
+                  >
+                    <button
+                      type="button"
+                      className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-bold text-sm text-slate-950 shadow-xl inline-flex items-center justify-center gap-2"
+                      style={{ backgroundColor: tenant.theme.accentColor || "#d97706" }}
+                    >
+                      <span>{heroSlide.ctaLabel || "Apply for Admission"}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActivePage("about")}
+                    className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-bold text-sm text-white border border-slate-700 hover:bg-slate-900 transition-colors"
+                  >
+                    Explore Our Campus
+                  </button>
+                </div>
+              </div>
+
+              {/* Right Column: Campus Photo (Click to replace or upload!) */}
+              <div className="lg:col-span-5 w-full">
+                <div
+                  onClick={() => openEditor("image", "hero_image", "Change Campus Hero Photo", heroSlide.imageUrl || "")}
+                  className={`relative aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl shadow-slate-950/60 border border-slate-800 cursor-pointer group/heroPhoto ${
+                    isEditMode ? "hover:ring-4 hover:ring-amber-500 transition-all" : ""
+                  }`}
+                  title="Click to change or upload campus photo"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={heroSlide.imageUrl || "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=1600&auto=format&fit=crop&q=80"}
+                    alt={`${schoolInfo.name} Main Campus`}
+                    className="w-full h-full object-cover group-hover/heroPhoto:scale-105 transition-transform duration-500"
+                  />
+                  {isEditMode && (
+                    <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover/heroPhoto:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-2">
+                      <Camera className="w-5 h-5 text-amber-400" />
+                      <span>Click to upload or replace photo</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
           </section>
 
-          {/* Numbers / Statistics */}
-          <section className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-12 px-6">
+          {/* ════════ 2 · EXACT STATISTICS BAR (MATCHING PUBLIC SITE) ════════ */}
+          <section
+            id="stats"
+            className="bg-slate-900 text-white py-12 px-6 md:px-8 border-b border-slate-800"
+          >
             <div className="max-w-7xl mx-auto">
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-                {stats.map((item) => (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 md:gap-6">
+                {stats.map((s) => (
                   <div
-                    key={item.id}
-                    onClick={() => openEditor("stat", item.id, "Edit Statistic", item.value, item.label)}
-                    className={`p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center relative transition-all cursor-pointer ${
-                      isEditMode ? "hover:ring-2 hover:ring-amber-500/80 hover:shadow-lg group/stat" : ""
+                    key={s.id}
+                    onClick={() => openEditor("stat", s.id, "Edit Statistic", s.value, s.label)}
+                    className={`flex flex-col items-center text-center cursor-pointer relative group/stat ${
+                      isEditMode ? "p-3 rounded-2xl hover:ring-2 hover:ring-amber-500 hover:bg-slate-800/60 transition-all" : ""
                     }`}
                   >
                     {isEditMode && (
-                      <div className="absolute top-2 right-2 opacity-0 group-hover/stat:opacity-100 transition-opacity">
-                        <button
-                          type="button"
-                          onClick={(e) => handleDeleteItem("stat", item.id, e)}
-                          className="p-1 rounded bg-rose-500 text-white hover:bg-rose-600"
-                          title="Delete metric (can be restored anytime)"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteItem("stat", s.id, e)}
+                        className="absolute -top-2 -right-2 p-1 rounded-full bg-rose-500 text-white hover:bg-rose-600 opacity-0 group-hover/stat:opacity-100 transition-opacity shadow"
+                        title="Delete statistic"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
                     )}
-                    <span className="text-3xl lg:text-4xl font-black block tracking-tight" style={{ color: tenant.theme.accentColor || "#d97706" }}>
-                      {item.value}
+                    <span className="text-3xl md:text-4xl font-black text-amber-500 tracking-tight">
+                      {s.value}
                     </span>
-                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-1 block">
-                      {item.label}
+                    <span className="text-[11px] md:text-xs font-semibold text-slate-400 uppercase tracking-widest mt-2">
+                      {s.label}
                     </span>
                   </div>
                 ))}
@@ -1390,57 +1518,103 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
             </div>
           </section>
 
-          {/* Principal Welcome Section */}
-          <section className="py-20 px-6 max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-              <div className="lg:col-span-5 relative">
-                <div
-                  onClick={() => openEditor("image", "welcome_image", "Change Principal Photo", welcomeContent.imageUrl)}
-                  className={`relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white dark:border-slate-800 cursor-pointer ${
-                    isEditMode ? "hover:ring-4 hover:ring-amber-500 transition-all group/photo" : ""
-                  }`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={welcomeContent.imageUrl} alt={welcomeContent.authorName} className="w-full h-[400px] object-cover" />
-                  {isEditMode && (
-                    <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover/photo:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-2">
-                      <Camera className="w-5 h-5 text-amber-400" />
-                      <span>Upload or Change Photo</span>
-                    </div>
-                  )}
-                </div>
-              </div>
+          {/* ════════ 3 · EXACT SCHOOL INTRODUCTION (MATCHING PUBLIC SITE) ════════ */}
+          <section
+            id="introduction"
+            className="py-20 lg:py-28 px-6 md:px-8 bg-white dark:bg-slate-950"
+          >
+            <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-14 items-center">
+              {/* Left Column: Text & 3 Key Value Cards */}
+              <div className="lg:col-span-7 flex flex-col gap-5 text-left">
+                <span className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-widest">
+                  Welcome to {schoolInfo.name}
+                </span>
 
-              <div className="lg:col-span-7 space-y-6">
                 <div
                   onClick={() => openEditor("text", "welcome_title", "Edit Welcome Heading", welcomeContent.title)}
-                  className={`p-2 rounded-2xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80" : ""}`}
+                  className={`cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80 p-2 rounded-2xl transition-all" : ""}`}
                 >
-                  <span className="text-xs uppercase tracking-widest font-extrabold text-amber-600 dark:text-amber-400 block mb-1">
-                    {welcomeContent.subtitle}
-                  </span>
-                  <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white leading-tight">
+                  <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white leading-tight tracking-tight">
                     {welcomeContent.title}
                   </h2>
                 </div>
 
                 <div
-                  onClick={() => openEditor("text", "welcome_body", "Edit Letter Body Text", welcomeContent.body)}
-                  className={`p-2 rounded-2xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80" : ""}`}
+                  onClick={() => openEditor("text", "welcome_body", "Edit Introduction Message", welcomeContent.body)}
+                  className={`cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80 p-2 rounded-2xl transition-all" : ""}`}
                 >
-                  <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-slate-600 dark:text-slate-400 leading-relaxed text-base">
                     {welcomeContent.body}
                   </p>
                 </div>
 
+                {/* 3 Value Highlights Matching Public Site */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
+                  <div
+                    onClick={() => openEditor("value_card", "val-1", "Edit Academic Highlight", "Academic Rigour", "Challenging curricula designed to foster critical reasoning.")}
+                    className={`p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 cursor-pointer ${
+                      isEditMode ? "hover:ring-2 hover:ring-amber-500 transition-all" : ""
+                    }`}
+                  >
+                    <BookOpen className="w-5 h-5 text-amber-600 dark:text-amber-400 mb-2" />
+                    <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">Academic Rigour</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Challenging curricula fostering critical reasoning.</p>
+                  </div>
+                  <div
+                    onClick={() => openEditor("value_card", "val-2", "Edit Character Highlight", "Character & Values", "Instilling integrity, respect, and ethical decision-making.")}
+                    className={`p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 cursor-pointer ${
+                      isEditMode ? "hover:ring-2 hover:ring-amber-500 transition-all" : ""
+                    }`}
+                  >
+                    <Shield className="w-5 h-5 text-indigo-600 dark:text-indigo-400 mb-2" />
+                    <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">Character & Values</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Instilling integrity, empathy, and ethical leadership.</p>
+                  </div>
+                  <div
+                    onClick={() => openEditor("value_card", "val-3", "Edit Global Highlight", "Global Perspective", "Developing responsible, engaged international citizens.")}
+                    className={`p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 cursor-pointer ${
+                      isEditMode ? "hover:ring-2 hover:ring-amber-500 transition-all" : ""
+                    }`}
+                  >
+                    <Globe className="w-5 h-5 text-emerald-600 dark:text-emerald-400 mb-2" />
+                    <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">Global Perspective</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Developing responsible, engaged world citizens.</p>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setActivePage("about")}
+                    className="inline-flex items-center gap-2 font-bold text-sm text-amber-600 dark:text-amber-400 hover:underline"
+                  >
+                    <span>Learn More About Our Institution</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Right Column: Photo */}
+              <div className="lg:col-span-5">
                 <div
-                  onClick={() => openEditor("text", "welcome_author", "Edit Author Name & Role", welcomeContent.authorName, welcomeContent.authorTitle)}
-                  className={`p-2 rounded-xl border-l-4 border-amber-500 bg-slate-100 dark:bg-slate-900/60 cursor-pointer ${
-                    isEditMode ? "hover:ring-2 hover:ring-amber-500/80" : ""
+                  onClick={() => openEditor("image", "welcome_image", "Change Introduction Photo", welcomeContent.imageUrl)}
+                  className={`relative aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 cursor-pointer group/introPhoto ${
+                    isEditMode ? "hover:ring-4 hover:ring-amber-500 transition-all" : ""
                   }`}
+                  title="Click to upload or replace photo"
                 >
-                  <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">{welcomeContent.authorName}</h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{welcomeContent.authorTitle}</p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={welcomeContent.imageUrl || "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=800&auto=format&fit=crop&q=80"}
+                    alt={welcomeContent.authorName}
+                    className="w-full h-full object-cover group-hover/introPhoto:scale-105 transition-transform duration-500"
+                  />
+                  {isEditMode && (
+                    <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover/introPhoto:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-2">
+                      <Camera className="w-5 h-5 text-amber-400" />
+                      <span>Click to upload or replace photo</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -2337,38 +2511,203 @@ export const VisualWebsiteEditor: React.FC<VisualEditorProps> = ({
       )}
 
       {/* ────────────────────────────────────────────────────────── */}
-      {/* 4. LIVE WEBSITE FOOTER (EDITABLE ACROSS ALL PAGES)         */}
+      {/* 4. LIVE WEBSITE FOOTER (EXACT MATCH & EDITABLE)            */}
       {/* ────────────────────────────────────────────────────────── */}
-      <footer className="bg-slate-950 text-slate-400 py-12 px-6 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <footer className="bg-slate-950 text-slate-300 border-t border-slate-900">
+        {/* Top Banner (Call to Action) */}
+        <div className="border-b border-slate-900/90 py-10 px-6 md:px-8 bg-slate-900/40">
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex flex-col text-center md:text-left">
+              <h3 className="text-xl md:text-2xl font-bold text-white tracking-tight">
+                Ready to Shape Your Child&rsquo;s Future?
+              </h3>
+              <p className="text-slate-400 mt-1.5 text-sm md:text-base max-w-xl leading-relaxed">
+                Applications for the upcoming academic year are now open. Get in touch with our admissions office.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => setActivePage("admissions")}
+                className="px-6 py-2.5 rounded-xl font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors shadow-lg"
+              >
+                Apply Now
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePage("contact")}
+                className="px-6 py-2.5 rounded-xl font-bold border border-slate-700 text-white hover:bg-slate-800 transition-colors"
+              >
+                Contact Us
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Footer Directory */}
+        <div className="max-w-7xl mx-auto px-6 md:px-8 py-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
+          {/* Brand Column */}
           <div
             onClick={() =>
               openEditor(
                 "school_info",
                 "footer",
-                "Edit School Name & Contact Details",
+                "Edit School Name, Motto & Contact Details",
                 schoolInfo.name,
                 schoolInfo.motto,
                 schoolInfo.phone
               )
             }
-            className={`p-2 rounded-xl cursor-pointer ${isEditMode ? "hover:ring-2 hover:ring-amber-500/80" : ""}`}
+            className={`lg:col-span-2 flex flex-col space-y-4 p-3 rounded-2xl transition-all ${
+              isEditMode ? "hover:bg-slate-900/60 hover:ring-2 hover:ring-amber-500/80 cursor-pointer" : ""
+            }`}
           >
-            <p className="text-white font-bold">{schoolInfo.name}</p>
-            <p className="text-slate-500">{schoolInfo.address} • {schoolInfo.phone}</p>
-            <p className="text-slate-500 mt-1">© {new Date().getFullYear()} {schoolInfo.name}. All rights reserved.</p>
-          </div>
-          <div className="flex items-center gap-4">
-            {visibleNavPages.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setActivePage(p.id)}
-                className="hover:text-white capitalize"
+            <div className="flex items-center gap-3 group">
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md overflow-hidden bg-slate-900"
               >
-                {p.label}
-              </button>
-            ))}
+                {tenant.theme.logoUrl ? (
+                  <img
+                    src={tenant.theme.logoUrl}
+                    alt={`${schoolInfo.name} logo`}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <GraduationCap className="w-6 h-6 text-amber-500" />
+                )}
+              </div>
+              <div className="flex flex-col">
+                <span className="font-extrabold text-xl tracking-tight text-white leading-none">
+                  {schoolInfo.name}
+                </span>
+                <span className="text-[10px] uppercase font-semibold tracking-widest mt-1 text-amber-500">
+                  {schoolInfo.motto}
+                </span>
+              </div>
+            </div>
+            <p className="text-slate-400 text-sm leading-relaxed max-w-sm">
+              Empowering students through academic excellence, innovation, and character development.
+            </p>
+            {isEditMode && (
+              <span className="text-[10px] text-amber-400 font-semibold flex items-center gap-1">
+                <Edit3 className="w-3 h-3" /> Click anywhere on school info to edit details
+              </span>
+            )}
+          </div>
+
+          {/* Column 1: Explore */}
+          <div>
+            <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4 border-b border-slate-800 pb-2">
+              Explore
+            </h4>
+            <ul className="space-y-2 text-sm">
+              {(
+                [
+                  { label: "About the school", pageId: "about" as VisualPageId },
+                  { label: "Academic Programs", pageId: "academics" as VisualPageId },
+                  { label: "Faculty Directory", pageId: "faculty" as VisualPageId },
+                  { label: "School Facilities", pageId: "facilities" as VisualPageId },
+                  { label: "Photo Gallery", pageId: "gallery" as VisualPageId },
+                ]
+              ).map((link) => (
+                <li key={link.label}>
+                  <button
+                    type="button"
+                    onClick={() => setActivePage(link.pageId)}
+                    className="text-slate-400 hover:text-white transition-colors flex items-center gap-1.5 group text-left"
+                  >
+                    <ArrowRight className="w-3 h-3 text-slate-600 group-hover:text-amber-500 transition-colors" />
+                    <span>{link.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Column 2: Resources */}
+          <div>
+            <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4 border-b border-slate-800 pb-2">
+              Resources
+            </h4>
+            <ul className="space-y-2 text-sm">
+              {(
+                [
+                  { label: "Admissions Process", pageId: "admissions" as VisualPageId },
+                  { label: "Latest News & Events", pageId: "news" as VisualPageId },
+                  { label: "Contact Us", pageId: "contact" as VisualPageId },
+                ]
+              ).map((link) => (
+                <li key={link.label}>
+                  <button
+                    type="button"
+                    onClick={() => setActivePage(link.pageId)}
+                    className="text-slate-400 hover:text-white transition-colors flex items-center gap-1.5 group text-left"
+                  >
+                    <ArrowRight className="w-3 h-3 text-slate-600 group-hover:text-amber-500 transition-colors" />
+                    <span>{link.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Column 3: Contact */}
+          <div
+            onClick={() =>
+              openEditor(
+                "school_info",
+                "footer",
+                "Edit Contact Details",
+                schoolInfo.name,
+                schoolInfo.address,
+                schoolInfo.phone
+              )
+            }
+            className={`flex flex-col space-y-3 p-3 rounded-2xl transition-all ${
+              isEditMode ? "hover:bg-slate-900/60 hover:ring-2 hover:ring-amber-500/80 cursor-pointer" : ""
+            }`}
+          >
+            <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-1 border-b border-slate-800 pb-2">
+              Contact Us
+            </h4>
+            {schoolInfo.address && (
+              <div className="flex items-start gap-2.5 text-xs md:text-sm text-slate-400">
+                <MapPin className="w-4 h-4 shrink-0 text-amber-500 mt-0.5" />
+                <span>{schoolInfo.address}</span>
+              </div>
+            )}
+            {schoolInfo.phone && (
+              <div className="flex items-center gap-2.5 text-xs md:text-sm text-slate-400">
+                <Phone className="w-4 h-4 shrink-0 text-amber-500" />
+                <span>{schoolInfo.phone}</span>
+              </div>
+            )}
+            {schoolInfo.email && (
+              <div className="flex items-center gap-2.5 text-xs md:text-sm text-slate-400">
+                <Mail className="w-4 h-4 shrink-0 text-amber-500" />
+                <span>{schoolInfo.email}</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Bottom Legal bar */}
+        <div className="border-t border-slate-900 py-6 px-6 md:px-8 text-xs text-slate-500 flex flex-col md:flex-row items-center justify-between gap-4 max-w-7xl mx-auto">
+          <p>© {new Date().getFullYear()} {schoolInfo.name}. All Rights Reserved.</p>
+          <div className="flex items-center gap-6">
+            <button
+              type="button"
+              onClick={() => setActivePage("contact")}
+              className="hover:text-slate-400 transition-colors"
+            >
+              Support
+            </button>
+            <Link href="/admin" className="hover:text-slate-400 transition-colors">
+              Institution Portal
+            </Link>
+            <Link href="/platform-admin" className="hover:text-slate-400 transition-colors">
+              Super Admin
+            </Link>
           </div>
         </div>
       </footer>
